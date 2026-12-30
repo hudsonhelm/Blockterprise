@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv*/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local secrets / env
+.env
+.env.*
+
+# Local test server runtime (re-downloadable / generated)
+tools/server/*.jar
+tools/server/logs/
+tools/server/crash-reports/
+tools/server/world*/
+tools/server/config/
+tools/server/usercache.json
+tools/server/version_history.json
+tools/server/ops.json
+tools/server/whitelist.json
+tools/server/banned-*.json
+tools/server/*.log
+
+# Generated build artifacts and backups (keep folders via .gitkeep)
+build/*
+!build/.gitkeep
+backups/*
+!backups/.gitkeep
+
+# Renderer scratch
+renders/_tmp/
+renders/scratch/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
