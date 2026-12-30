@@ -62,6 +62,9 @@ Blockterprise/
 - Accept the Minecraft EULA for the local test server (`eula=true`) only with the user's
   explicit approval.
 - Keep generated artifacts and server jars out of git (see `.gitignore`).
+- The GitHub repo was created with the **SHA-256 git object format**. The local repo must
+  stay `sha256` (`git rev-parse --show-object-format`) or pushes fail with "receiving end
+  does not support this repository's hash algorithm". Do not re-init as sha1.
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
 
