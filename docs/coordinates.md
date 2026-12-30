@@ -13,7 +13,10 @@
 | **Z** | port / starboard, **mirrored about `Z = 0`** (saucer rim at `Z = ±70`) | `-70 .. +70` | **141** |
 
 The bounding box is therefore exactly **305 × 141 × 71** blocks
-(`x[-152..152]`, `y[0..70]`, `z[-70..70]`), and the model is symmetric under `Z → -Z`.
+(`x[-152..152]`, `y[0..70]`, `z[-70..70]`). The M1 silhouette is exactly symmetric under
+`Z → -Z`; in M2 every exterior detail is also mirror-symmetric except the readable
+`NCC-1701-A` registry lettering and the red port / green starboard navigation lights (see
+[`m2-exterior.md`](m2-exterior.md)).
 
 - "Top face at Y = 71" means the highest occupied block is `Y = 70`; its upper face is the plane
   `Y = 71`. Do not place air at `Y = 70` or blocks at `Y = 71` inside the envelope.
@@ -46,4 +49,5 @@ These are model dimensions derived from the reference drawings (not claimed as c
 | Nacelles (each) | `-152 .. -1` | `54 .. 69` | `±(44 .. 56)` | 13 wide × 16 tall superellipse; pen-nib aft taper, bottom-cut bow cap |
 
 The generator source of truth is `generator/src/enterprise_a/ship.py` (profiles at the top of
-the file). See [`m1-silhouette.md`](m1-silhouette.md) for the M1 design and verification record.
+the file). See [`m1-silhouette.md`](m1-silhouette.md) for the M1 design and verification record
+and [`m2-exterior.md`](m2-exterior.md) for the M2 exterior shell built on top of these extents.

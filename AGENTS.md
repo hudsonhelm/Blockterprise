@@ -73,42 +73,57 @@ Blockterprise/
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
 
-## Toolchain and commands (M1, verified 2026-12-30)
+## Toolchain and commands (M2, verified 2026-12-30)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 21 tests).
-- Ship generator: `& $py -m enterprise_a.starblock` writes the M1 silhouette world into
-  git-ignored `build\starblock` (overwrites); geometry/profiles live in
-  `generator\src\enterprise_a\ship.py`.
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 35 tests).
+- Ship generator: `& $py -m enterprise_a.starblock` writes the M2 exterior world into
+  git-ignored `build\starblock` (overwrites); `--m1` writes the plain M1 silhouette.
+  Geometry/profiles live in `generator\src\enterprise_a\ship.py`; the exterior shell pass
+  lives in `generator\src\enterprise_a\exterior.py`.
 - Java 25 portable JDK: `tools\java\bin\java.exe`.
 - Official 26.4.1 server jar: `tools\server\server.jar`; config in git-ignored
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
-- Server validation: `& $py tools\verify_m1.py` starts the server on `build\starblock`, runs
-  25 read-only RCON block assertions (with temporary `forceload` of the ship chunks), then
-  stops the server cleanly. With no players online, manual RCON `execute if block` checks
-  need `forceload add -160 -80 160 80` first.
+- Server validation: `& $py tools\verify_m2.py` starts the server on `build\starblock`, runs
+  70 read-only RCON block assertions, scans the server log for block/palette parse errors,
+  then stops the server cleanly (temporary `forceload` of the ship chunks).
+  `tools\verify_m1.py` is the historical M1 gate (25 assertions) and targets the `--m1`
+  silhouette world. With no players online, manual RCON `execute if block` checks need
+  `forceload add -160 -80 160 80` first.
 - Renderer: `tools\render.py` wraps headless Chunky (`tools\chunky\`) and writes review PNGs
   to `renders/`; scratch goes to ignored `renders\_tmp\`. It sets `yClipMin`/`yClipMax` to
   cover the world — do not reuse hand-made scenes with those at 0 (renders come out blank).
-  Standard views: `--view side|top|front --bbox -152,0,-70,152,71,70` (the camera helper
-  fits screen extents and adds depth radius so near geometry is not clipped).
+  Standard views: `--view top|bottom|side|port|bow|front|iso|iso-aft|iso-bow` with
+  `--bbox -152,0,-70,152,71,70` and optional `--roll <degrees>` (the camera helper fits
+  screen/projected extents and adds depth radius so near geometry is not clipped).
 - Format, camera-convention and gotcha details: [`docs/version-notes.md`](docs/version-notes.md).
 - Never commit RCON passwords, world saves, server jars or `tools/` runtime downloads.
 
 ## Current status
 
-- **2026-12-30 — M1 complete: primitive silhouette.** Repo at `D:\Projects\Blockterprise`,
+- **2026-12-30 — M2 complete: exterior shell.** Repo at `D:\Projects\Blockterprise`,
   remote `https://github.com/hudsonhelm/Blockterprise` (`main`, SHA-256 object format).
-  `ship.py` builds the solid Enterprise-A refit silhouette (saucer, bridge/lower domes, swept
-  neck, teardrop secondary hull with deflector face, swept pylons, inboard nacelles) in three
-  concrete tones; `build\starblock` has 288,527 blocks in 138 chunks and the exact confirmed
-  envelope **305 × 71 × 141**. Verified: **21/21** unit tests (9 new geometry tests),
-  **25/25** RCON block assertions via `tools\verify_m1.py` on the headless 26.4.1 server, and
-  `renders\m1-{side,top,front}.png` reviewed against reference orthographics. Docs updated:
-  `docs\coordinates.md`, `docs\m1-silhouette.md`, `README.md`, `docs\version-notes.md`.
-  Next milestone: **M2 exterior shell** (plating palette, windows, registry, deflector dish,
-  nacelle grilles, lights); M1 profiles remain the dimensional basis.
+  `exterior.py` builds on the untouched M1 geometry (`ship.py`, now exposing
+  `build_silhouette_parts()` for per-block part labels) and writes the M2 world into
+  `build\starblock` (288,081 blocks, 138 chunks, exact confirmed envelope **305 × 71 × 141**).
+  Features: symmetric white/quartz/light-gray/gray aztec plating; blocky windows with
+  `pearlescent_froglight` lit panes and black dark panes; `NCC-1701-A` registry on the
+  saucer underside and both nacelle flanks; recessed blue-glowing deflector dish; blue
+  inboard warp grilles over `sea_lantern`; red/orange bussard caps; red/orange impulse
+  vents; bridge viewport band; lower sensor dome glow; stern shuttlebay hatch; port red /
+  starboard lime / bow and tail white nav lights. Verified: **35/35** unit tests (12 world +
+  9 M1 geometry + 14 M2 exterior), **70/70** RCON block assertions via `tools\verify_m2.py`
+  with no server-log block/palette errors, and 14 `renders\m2-*.png` review renders inspected.
+  Design/verification record: `docs\m2-exterior.md`. Next milestone: **M3 decks & shafts**
+  (4-block deck grid, corridors, placeholder deck shells, turbolift shafts/stops).
+- **Earlier 2026-12-30 — M1 complete: primitive silhouette.** `ship.py` builds the solid
+  Enterprise-A refit silhouette (saucer, bridge/lower domes, swept neck, teardrop secondary
+  hull with deflector face, swept pylons, inboard nacelles) in three concrete tones;
+  `build\starblock` has 288,527 blocks in 138 chunks and the exact confirmed envelope
+  **305 × 71 × 141**. Verified: **21/21** unit tests, **25/25** RCON block assertions via
+  `tools\verify_m1.py` on the headless 26.4.1 server, and `renders\m1-{side,top,front}.png`
+  reviewed against reference orthographics (`docs\m1-silhouette.md`).
 - **Earlier 2026-12-30 — M0 complete.** Target pinned to Minecraft Java 26.4.1 / Java 25;
   direct Anvil void-world writer, headless Chunky renderer, M0 spike world (12/12 tests,
   12/12 RCON assertions, `renders\spike.png`). World name locked: **Starblock**. Repo folder

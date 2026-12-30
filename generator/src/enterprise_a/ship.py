@@ -403,20 +403,59 @@ def _add_domes(w: World, p: SilhouetteParams) -> None:
                     w.set_block(x, y, z, HULL_SECONDARY)
 
 
-def build_silhouette(params: SilhouetteParams | None = None, *, name: str = "Starblock") -> World:
-    """Build the M1 primitive-silhouette world and return it."""
+def build_silhouette_parts(
+    params: SilhouetteParams | None = None, *, name: str = "Starblock"
+) -> tuple[World, dict[tuple[int, int, int], str]]:
+    """Build the M1 silhouette and return it with a per-block part label map.
+
+    Labels match the build order in :func:`build_silhouette` (connectors first,
+    outer hulls overwrite), so each solid block is attributed to the part whose
+    write is visible.  M2 uses this to detail the right surfaces without
+    duplicating M1 geometry.  The returned world is identical to
+    :func:`build_silhouette`.
+    """
     p = params or DEFAULT
     w = World(name, spawn=(int(p.saucer_cx), 72, 0))
+    parts: dict[tuple[int, int, int], str] = {}
+    current = ["init"]
+    original_set = w.set_block
+
+    def tracked_set(x: int, y: int, z: int, state: str) -> None:
+        original_set(x, y, z, state)
+        if state == "minecraft:air":
+            parts.pop((x, y, z), None)
+        else:
+            parts[(x, y, z)] = current[0]
+
+    # Override the bound method for the duration of the build only.
+    w.set_block = tracked_set  # type: ignore[method-assign]
 
     # Build connector pieces first, then outer hulls overwrite overlaps so
     # visible surfaces always belong to the intended part.
-    _add_neck(w, p)
-    _add_pylons(w, p)
-    _add_secondary_hull(w, p)
-    _add_nacelles(w, p)
-    _add_saucer(w, p)
-    _add_domes(w, p)
-    return w
+    for label, builder in (
+        ("neck", _add_neck),
+        ("pylon", _add_pylons),
+        ("hull", _add_secondary_hull),
+        ("nacelle", _add_nacelles),
+        ("saucer", _add_saucer),
+        ("domes", _add_domes),
+    ):
+        current[0] = label
+        builder(w, p)
+
+    w.__dict__.pop("set_block", None)
+    # Split the two domes into separate labels (bridge sits on the saucer top,
+    # lower sensor dome hangs under the hub).
+    for key, label in list(parts.items()):
+        if label == "domes":
+            parts[key] = "bridge" if key[1] >= 60 else "lower_dome"
+    return w, parts
+
+
+def build_silhouette(params: SilhouetteParams | None = None, *, name: str = "Starblock") -> World:
+    """Build the M1 primitive-silhouette world and return it."""
+    world, _ = build_silhouette_parts(params, name=name)
+    return world
 
 
 def block_stats(world: World) -> dict:

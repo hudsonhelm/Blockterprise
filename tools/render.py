@@ -7,7 +7,8 @@ copies the finished snapshot to the requested output path.  It refuses to report
 success for an essentially blank image.
 
 Camera can be given explicitly (``--pos`` + ``--target``) or derived from a
-bounding box (``--view top|side|front|iso`` + ``--bbox``).
+bounding box (``--view top|bottom|side|port|bow|front|iso|iso-aft|iso-bow``
++ ``--bbox``), optionally with ``--roll`` (degrees).
 
 Examples
 --------
@@ -214,12 +215,12 @@ def camera_for_view(
     fov: float,
     width: int,
     height: int,
+    roll: float = 0.0,
 ) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Compute camera position and look-at target for a standard view."""
     x0, y0, z0, x1, y1, z1 = bbox
     center = ((x0 + x1) / 2.0, (y0 + y1) / 2.0, (z0 + z1) / 2.0)
     size_x, size_y, size_z = x1 - x0, y1 - y0, z1 - z0
-    diag = math.sqrt(size_x**2 + size_y**2 + size_z**2)
 
     vfov = math.radians(fov)
     hfov = 2.0 * math.atan(math.tan(vfov / 2.0) * width / height)
@@ -237,19 +238,66 @@ def camera_for_view(
         return depth_radius + frame
 
     if view == "top":  # from +Y, screen horizontal = Z, screen vertical = X
-        distance = fit(size_z, size_x, size_y / 2.0)
+        if abs(math.sin(roll)) > 0.5:  # rolled 90 deg: X horizontal, Z vertical
+            distance = fit(size_x, size_z, size_y / 2.0)
+        else:
+            distance = fit(size_z, size_x, size_y / 2.0)
         direction = (0.0, 1.0, 0.0)
-    elif view == "side":  # from +Z, screen horizontal = X, screen vertical = Y
+    elif view == "bottom":  # from -Y, looking up at the keel/underside
+        if abs(math.sin(roll)) > 0.5:  # rolled 90 deg: X horizontal, Z vertical
+            distance = fit(size_x, size_z, size_y / 2.0)
+        else:
+            distance = fit(size_z, size_x, size_y / 2.0)
+        direction = (0.0, -1.0, 0.0)
+    elif view == "side":  # from +Z (starboard), screen horizontal = X, vertical = Y
         distance = fit(size_x, size_y, size_z / 2.0)
         direction = (0.0, 0.0, 1.0)
-    elif view == "front":  # from -X, screen horizontal = Z, screen vertical = Y
+    elif view == "port":  # from -Z (port), screen horizontal = X, vertical = Y
+        distance = fit(size_x, size_y, size_z / 2.0)
+        direction = (0.0, 0.0, -1.0)
+    elif view == "bow":  # from +X (bow), looking aft; screen horizontal = -Z, vertical = Y
+        distance = fit(size_z, size_y, size_x / 2.0)
+        direction = (1.0, 0.0, 0.0)
+    elif view == "front":  # from -X (stern/aft), screen horizontal = Z, vertical = Y
         distance = fit(size_z, size_y, size_x / 2.0)
         direction = (-1.0, 0.0, 0.0)
-    elif view == "iso":
-        # Fit the bounding sphere conservatively.
-        distance = margin * (diag / 2.0) / max(math.sin(min(vfov, hfov) / 2.0), 1e-6)
-        length = math.sqrt(1.0 + 0.45**2 + 1.0)
-        direction = (-1.0 / length, 0.45 / length, 1.0 / length)
+    elif view in ("iso", "iso-aft", "iso-bow"):
+        # Quarter views: fit the projected bounding-box corners exactly so the
+        # ship fills the frame instead of using the conservative bounding sphere.
+        sign_x = 1.0 if view == "iso-bow" else -1.0
+        raw = (sign_x, 0.45, 1.0)
+        length = math.sqrt(sum(c * c for c in raw))
+        direction = tuple(c / length for c in raw)
+        # Camera basis (signs only affect which corner is which, not extents).
+        up_w = (0.0, 1.0, 0.0)
+        right = (
+            up_w[1] * direction[2] - up_w[2] * direction[1],
+            up_w[2] * direction[0] - up_w[0] * direction[2],
+            up_w[0] * direction[1] - up_w[1] * direction[0],
+        )
+        rlen = math.sqrt(sum(c * c for c in right)) or 1.0
+        right = tuple(c / rlen for c in right)
+        up_cam = (
+            direction[1] * right[2] - direction[2] * right[1],
+            direction[2] * right[0] - direction[0] * right[2],
+            direction[0] * right[1] - direction[1] * right[0],
+        )
+        half_x, half_y, half_z = size_x / 2.0, size_y / 2.0, size_z / 2.0
+        tan_h = max(math.tan(hfov / 2.0), 1e-6)
+        tan_v = max(math.tan(vfov / 2.0), 1e-6)
+        # Exact perspective fit: for each bbox corner, distance >= depth toward
+        # camera + margin * max(horizontal/tan_h, vertical/tan_v).
+        distance = 0.0
+        for sx in (-1.0, 1.0):
+            for sy in (-1.0, 1.0):
+                for sz in (-1.0, 1.0):
+                    corner = (sx * half_x, sy * half_y, sz * half_z)
+                    depth = sum(corner[i] * direction[i] for i in range(3))
+                    h = abs(sum(corner[i] * right[i] for i in range(3)))
+                    v = abs(sum(corner[i] * up_cam[i] for i in range(3)))
+                    req = depth + margin * max(h / tan_h, v / tan_v)
+                    if req > distance:
+                        distance = req
     else:  # pragma: no cover - argparse restricts choices
         raise ValueError(f"unknown view: {view}")
 
@@ -270,6 +318,7 @@ def build_scene(
     spp: int,
     y_min: int,
     y_max: int,
+    roll: float = 0.0,
 ) -> dict:
     yaw, pitch = look_at(pos, target)
     scene = json.loads(json.dumps(BASE_SCENE))
@@ -297,7 +346,7 @@ def build_scene(
                 "name": name,
                 "lockCamera": False,
                 "position": {"x": pos[0], "y": pos[1], "z": pos[2]},
-                "orientation": {"roll": 0.0, "pitch": pitch, "yaw": yaw},
+                "orientation": {"roll": roll, "pitch": pitch, "yaw": yaw},
                 "projectionMode": "PINHOLE",
                 "fov": fov,
                 "dof": "Infinity",
@@ -338,12 +387,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("out", type=Path, help="output PNG path, e.g. renders/spike.png")
     parser.add_argument("--pos", nargs=3, type=float, metavar=("X", "Y", "Z"), help="camera position")
     parser.add_argument("--target", nargs=3, type=float, metavar=("X", "Y", "Z"), help="look-at point")
-    parser.add_argument("--view", choices=["top", "side", "front", "iso"], help="standard view (needs --bbox)")
+    parser.add_argument(
+        "--view",
+        choices=["top", "bottom", "side", "port", "bow", "front", "iso", "iso-aft", "iso-bow"],
+        help="standard view (needs --bbox)",
+    )
     parser.add_argument("--bbox", type=parse_bbox, help="x0,y0,z0,x1,y1,z1 for --view")
     parser.add_argument("--fov", type=float, default=70.0, help="vertical field of view in degrees (default: 70)")
     parser.add_argument("--width", type=int, default=640)
     parser.add_argument("--height", type=int, default=480)
     parser.add_argument("--spp", type=int, default=16, help="samples per pixel (default: 16)")
+    parser.add_argument("--roll", type=float, default=0.0, help="camera roll in degrees (default: 0)")
     parser.add_argument("--name", help="scene name (default: output file stem)")
     parser.add_argument("--threads", type=int, default=min(os.cpu_count() or 4, 12))
     parser.add_argument("--memory", default="4G", help="JVM max heap (default: 4G)")
@@ -369,7 +423,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.view:
         if not args.bbox:
             parser.error("--view requires --bbox x0,y0,z0,x1,y1,z1")
-        pos, target = camera_for_view(args.view, args.bbox, args.fov, args.width, args.height)
+        pos, target = camera_for_view(
+            args.view, args.bbox, args.fov, args.width, args.height, roll=math.radians(args.roll)
+        )
     else:
         if not args.pos or not args.target:
             parser.error("give either --pos and --target, or --view and --bbox")
@@ -401,6 +457,7 @@ def main(argv: list[str] | None = None) -> int:
         spp=args.spp,
         y_min=args.y_min,
         y_max=args.y_max,
+        roll=math.radians(args.roll),
     )
     scene_path = scratch / f"{name}-scene.json"
     scene_path.write_text(json.dumps(scene, indent=2), encoding="utf-8")
