@@ -30,9 +30,12 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
 
 ## Conventions
 
-- **Coordinate convention (proposal — confirm before M1 geometry is finalised):** ship long
-  axis along **X**, centreline at **Z = 0**, keel/lowest point at **Y = 0**, top of saucer
-  around Y ≈ 71. Record the final convention in `docs/`.
+- **Coordinate convention (confirmed with the user 2026-12-30; final, see
+  [`docs/coordinates.md`](docs/coordinates.md)):** ship long axis along **X** with the bow
+  toward **+X** and stern toward **−X**, centreline at **Z = 0**, keel/lowest block at
+  **Y = 0**, top of the bridge dome at **Y = 70** (top face `Y = 71`). Envelope is exactly
+  **305 × 71 × 141** blocks: `x[-152..152]`, `y[0..70]`, `z[-70..70]`, symmetric about
+  `Z = 0`. The 141-block beam is the saucer diameter; nacelles sit inboard at `Z ≈ ±50`.
 - **Deck grid:** 4 blocks floor-to-floor (1 floor slab + 3 clear blocks).
 - **Palette / style notes:** see `PROJECT_KICKOFF.md` §2; palette gets firmed up in `docs/`
   during M1–M2.
@@ -70,30 +73,45 @@ Blockterprise/
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
 
-## Toolchain and commands (M0, verified 2026-12-30)
+## Toolchain and commands (M1, verified 2026-12-30)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests`.
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 21 tests).
+- Ship generator: `& $py -m enterprise_a.starblock` writes the M1 silhouette world into
+  git-ignored `build\starblock` (overwrites); geometry/profiles live in
+  `generator\src\enterprise_a\ship.py`.
 - Java 25 portable JDK: `tools\java\bin\java.exe`.
 - Official 26.4.1 server jar: `tools\server\server.jar`; config in git-ignored
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
+- Server validation: `& $py tools\verify_m1.py` starts the server on `build\starblock`, runs
+  25 read-only RCON block assertions (with temporary `forceload` of the ship chunks), then
+  stops the server cleanly. With no players online, manual RCON `execute if block` checks
+  need `forceload add -160 -80 160 80` first.
 - Renderer: `tools\render.py` wraps headless Chunky (`tools\chunky\`) and writes review PNGs
   to `renders/`; scratch goes to ignored `renders\_tmp\`. It sets `yClipMin`/`yClipMax` to
   cover the world — do not reuse hand-made scenes with those at 0 (renders come out blank).
+  Standard views: `--view side|top|front --bbox -152,0,-70,152,71,70` (the camera helper
+  fits screen extents and adds depth radius so near geometry is not clipped).
 - Format, camera-convention and gotcha details: [`docs/version-notes.md`](docs/version-notes.md).
 - Never commit RCON passwords, world saves, server jars or `tools/` runtime downloads.
 
 ## Current status
 
-- **2026-12-30 — M0 complete.** Repo at `D:\Projects\Blockterprise`, remote
-  `https://github.com/hudsonhelm/Blockterprise` (`main`, SHA-256 object format). Target
-  pinned to Minecraft Java **26.4.1** / Java 25. Python generator writes a void creative
-  world (`generator\src\enterprise_a\{anvil,world,spike}.py`); 12/12 unit tests pass.
-  M0 spike world (`build\spike`) passed 12/12 RCON block/state assertions on the headless
-  server and rendered to `renders\spike.png` (visually checked). World name locked:
-  **Starblock**. Next milestone: **M1 primitive silhouette** in `generator/`.
-- **Earlier 2026-12-30:** Repo folder set up, kickoff doc moved in, git initialised and
-  pushed. Minecraft Java + Bedrock are installed and signed in on this PC; no
-  `.minecraft\saves` folder existed at audit time (final Starblock save is not delivered
-  yet).
+- **2026-12-30 — M1 complete: primitive silhouette.** Repo at `D:\Projects\Blockterprise`,
+  remote `https://github.com/hudsonhelm/Blockterprise` (`main`, SHA-256 object format).
+  `ship.py` builds the solid Enterprise-A refit silhouette (saucer, bridge/lower domes, swept
+  neck, teardrop secondary hull with deflector face, swept pylons, inboard nacelles) in three
+  concrete tones; `build\starblock` has 288,527 blocks in 138 chunks and the exact confirmed
+  envelope **305 × 71 × 141**. Verified: **21/21** unit tests (9 new geometry tests),
+  **25/25** RCON block assertions via `tools\verify_m1.py` on the headless 26.4.1 server, and
+  `renders\m1-{side,top,front}.png` reviewed against reference orthographics. Docs updated:
+  `docs\coordinates.md`, `docs\m1-silhouette.md`, `README.md`, `docs\version-notes.md`.
+  Next milestone: **M2 exterior shell** (plating palette, windows, registry, deflector dish,
+  nacelle grilles, lights); M1 profiles remain the dimensional basis.
+- **Earlier 2026-12-30 — M0 complete.** Target pinned to Minecraft Java 26.4.1 / Java 25;
+  direct Anvil void-world writer, headless Chunky renderer, M0 spike world (12/12 tests,
+  12/12 RCON assertions, `renders\spike.png`). World name locked: **Starblock**. Repo folder
+  set up, kickoff doc moved in, git initialised and pushed. Minecraft Java + Bedrock are
+  installed and signed in on this PC; no `.minecraft\saves` folder existed at audit time
+  (final Starblock save is not delivered yet).

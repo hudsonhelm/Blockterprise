@@ -225,23 +225,29 @@ def camera_for_view(
     hfov = 2.0 * math.atan(math.tan(vfov / 2.0) * width / height)
     margin = 1.12
 
-    def fit(horizontal_extent: float, vertical_extent: float) -> float:
-        return margin * max(
+    def fit(horizontal_extent: float, vertical_extent: float, depth_radius: float) -> float:
+        # Distance is measured from the bbox centre.  The near plane is
+        # ``distance - depth_radius`` from the camera, so add the depth radius
+        # after fitting the screen-plane extents; otherwise perspective clips
+        # the parts of the ship nearest the camera (e.g. nacelles in side view).
+        frame = margin * max(
             (horizontal_extent / 2.0) / max(math.tan(hfov / 2.0), 1e-6),
             (vertical_extent / 2.0) / max(math.tan(vfov / 2.0), 1e-6),
         )
+        return depth_radius + frame
 
-    if view == "top":  # from +Y, screen horizontal = X, screen vertical = Z
-        distance = fit(size_x, size_z)
+    if view == "top":  # from +Y, screen horizontal = Z, screen vertical = X
+        distance = fit(size_z, size_x, size_y / 2.0)
         direction = (0.0, 1.0, 0.0)
     elif view == "side":  # from +Z, screen horizontal = X, screen vertical = Y
-        distance = fit(size_x, size_y)
+        distance = fit(size_x, size_y, size_z / 2.0)
         direction = (0.0, 0.0, 1.0)
     elif view == "front":  # from -X, screen horizontal = Z, screen vertical = Y
-        distance = fit(size_z, size_y)
+        distance = fit(size_z, size_y, size_x / 2.0)
         direction = (-1.0, 0.0, 0.0)
     elif view == "iso":
-        distance = (diag / 2.0) / max(math.tan(min(vfov, hfov) / 2.0), 1e-6) * margin
+        # Fit the bounding sphere conservatively.
+        distance = margin * (diag / 2.0) / max(math.sin(min(vfov, hfov) / 2.0), 1e-6)
         length = math.sqrt(1.0 + 0.45**2 + 1.0)
         direction = (-1.0 / length, 0.45 / length, 1.0 / length)
     else:  # pragma: no cover - argparse restricts choices
