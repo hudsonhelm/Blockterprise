@@ -1,0 +1,107 @@
+from __future__ import annotations
+
+import io
+
+import nbtlib
+import pytest
+
+from enterprise_a.anvil import (
+    AIR,
+    DATA_VERSION,
+    MIN_Y,
+    _encode_heightmap,
+    build_chunk_nbt,
+    encode_chunk,
+    pack_bits,
+    split_state,
+    unpack_bits,
+)
+from enterprise_a.world import World, build_level_dat, build_world_gen_settings
+
+
+@pytest.mark.parametrize("bits", [1, 2, 4, 5, 9, 12])
+def test_pack_unpack_roundtrip(bits: int):
+    values = [(i * 37 + 11) & ((1 << bits) - 1) for i in range(4096)]
+    packed = pack_bits(values, bits)
+    assert len(packed) == (4096 * bits + 63) // 64
+    assert unpack_bits(packed, bits, 4096) == values
+
+
+def test_heightmap_layout():
+    # 7 entries per long, 9 bits each, low-first in each long.
+    values = [i + 1 for i in range(256)]
+    hm = _encode_heightmap(values)
+    assert len(hm) == 37
+    for i in range(256):
+        word = int(hm[i // 7]) & 0xFFFFFFFFFFFFFFFF
+        assert (word >> ((i % 7) * 9)) & 0x1FF == values[i]
+
+
+def test_chunk_uses_minimum_4_bits():
+    # Palette of 3 entries (air + 2 blocks) must still use 4 bits: 256 longs.
+    f = build_chunk_nbt(0, 0, {(0, 64, 0): "minecraft:white_concrete", (1, 64, 0): "minecraft:stone"})
+    sec = [s for s in f["sections"] if int(s["Y"]) == 4][0]
+    assert len(sec["block_states"]["data"]) == 256
+
+
+def test_split_state():
+    assert split_state("minecraft:stone") == ("minecraft:stone", {})
+    assert split_state("minecraft:oak_stairs[facing=east,half=bottom]") == (
+        "minecraft:oak_stairs",
+        {"facing": "east", "half": "bottom"},
+    )
+
+
+def test_chunk_roundtrip_plain_and_props():
+    blocks = {(0, 64, 0): "minecraft:white_concrete", (15, 319, 15): "minecraft:sea_lantern"}
+    f = build_chunk_nbt(0, 0, blocks)
+    raw = encode_chunk(f)
+    parsed = nbtlib.File.parse(io.BytesIO(raw))
+    assert int(parsed["DataVersion"]) == DATA_VERSION
+    assert int(parsed["xPos"]) == 0 and int(parsed["zPos"]) == 0
+    assert len(parsed["sections"]) == 24
+    assert str(parsed["status"]) == "minecraft:full"
+
+    # y=64 lives in section Y=4 (sections start at Y=-4, 16 blocks each).
+    sec = [s for s in parsed["sections"] if int(s["Y"]) == 4][0]
+    palette = [str(x) for x in sec["block_states"]["palette"]]
+    assert palette == [AIR, "minecraft:white_concrete"]
+    assert "data" in sec["block_states"]
+    sec_top = [s for s in parsed["sections"] if int(s["Y"]) == 19][0]
+    assert [str(x) for x in sec_top["block_states"]["palette"]] == [AIR, "minecraft:sea_lantern"]
+
+    # Property-bearing palette must use compounds.
+    prop_blocks = {(1, 65, 1): "minecraft:oak_stairs[facing=east,half=bottom]"}
+    f2 = build_chunk_nbt(0, 0, prop_blocks)
+    parsed2 = nbtlib.File.parse(io.BytesIO(encode_chunk(f2)))
+    sec2 = [s for s in parsed2["sections"] if int(s["Y"]) == 4][0]
+    pal2 = sec2["block_states"]["palette"]
+    assert pal2[0] == nbtlib.Compound({"": nbtlib.String(AIR)})
+    stairs = [e for e in pal2 if "id" in e][0]
+    assert str(stairs["id"]) == "minecraft:oak_stairs"
+    assert str(stairs["properties"]["facing"]) == "east"
+
+
+def test_world_write(tmp_path):
+    w = World("unit", spawn=(0, MIN_Y + 2, 0))
+    w.set_block(-1, 64, -1, "minecraft:stone")
+    w.set_block(0, 64, 0, "minecraft:stone")
+    summary = w.write(str(tmp_path / "unit"), overwrite=True)
+    assert summary["blocks"] == 2 and summary["chunks"] == 2 and summary["regions"] == 2
+    assert (tmp_path / "unit" / "level.dat").exists()
+    assert (tmp_path / "unit" / "data" / "minecraft" / "world_gen_settings.dat").exists()
+    assert (
+        tmp_path / "unit" / "dimensions" / "minecraft" / "overworld" / "region" / "r.-1.-1.mca"
+    ).exists()
+    level = nbtlib.load(str(tmp_path / "unit" / "level.dat"))
+    assert str(level["Data"]["LevelName"]) == "unit"
+    assert int(level["Data"]["DataVersion"]) == DATA_VERSION
+
+
+def test_level_and_gen_roundtrip():
+    level = build_level_dat("x", (1, 2, 3))
+    assert int(level["Data"]["Version"]["Id"]) == DATA_VERSION
+    gen = build_world_gen_settings(123)
+    ow = gen["data"]["dimensions"]["minecraft:overworld"]["generator"]
+    assert str(ow["type"]) == "minecraft:flat"
+    assert len(ow["settings"]["layers"]) == 0

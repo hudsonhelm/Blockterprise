@@ -1,0 +1,300 @@
+"""Anvil region/chunk serialisation for Minecraft Java 26.4.1 (DataVersion 5141).
+
+Only the pieces needed to write a custom world directly are implemented:
+sections with paletted block states (string or compound palette entries, compact
+bit-packed data), empty block entities/ticks, computed heightmaps, and .mca
+region files.  Look at real server-generated worlds for reference; see
+docs/version-notes.md.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import struct
+import time
+import zlib
+from typing import Iterable, Mapping
+
+import nbtlib
+from nbtlib import tag as t
+
+DATA_VERSION = 5141
+MIN_Y = -64
+MAX_Y = 319
+SECTION_COUNT = 24  # sections Y=-4..19 cover MIN_Y..MAX_Y inclusive
+AIR = "minecraft:air"
+BIOME = "minecraft:plains"
+
+# Heightmap packing: 256 entries x 9 bits, 7 entries per long, 37 longs.
+# (Values sit low-first in each long; the top bit of each long is unused.)
+_HEIGHTMAP_BITS = 9
+_HEIGHTMAP_PER_LONG = 7
+_HEIGHTMAP_LONGS = 37
+
+
+def split_state(state: str) -> tuple[str, dict[str, str]]:
+    """Split ``minecraft:oak_stairs[facing=east]`` into name and properties."""
+    if "[" not in state:
+        return state.strip(), {}
+    name, rest = state.split("[", 1)
+    if not rest.endswith("]"):
+        raise ValueError(f"Malformed block state: {state!r}")
+    props: dict[str, str] = {}
+    for part in rest[:-1].split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError(f"Malformed block state property in: {state!r}")
+        key, value = part.split("=", 1)
+        props[key.strip()] = value.strip()
+    return name.strip(), props
+
+
+def _signed64(value: int) -> int:
+    value &= 0xFFFFFFFFFFFFFFFF
+    return value - (1 << 64) if value >= (1 << 63) else value
+
+
+def pack_bits(values: Iterable[int], bits: int) -> list[int]:
+    """Pack integer values as a compact little-endian bitstream of 64-bit longs.
+
+    Verified against server-generated 26.4.1 chunks: the first value occupies
+    the least-significant bits of the first long, values continue upward and may
+    straddle long boundaries.  The final partial long is zero-padded.
+    """
+    if not 1 <= bits <= 64:
+        raise ValueError(f"bits must be 1..64, got {bits}")
+    mask = (1 << bits) - 1
+    acc = 0
+    acc_bits = 0
+    out: list[int] = []
+    for value in values:
+        acc |= (int(value) & mask) << acc_bits
+        acc_bits += bits
+        while acc_bits >= 64:
+            out.append(_signed64(acc & 0xFFFFFFFFFFFFFFFF))
+            acc >>= 64
+            acc_bits -= 64
+    if acc_bits:
+        out.append(_signed64(acc & 0xFFFFFFFFFFFFFFFF))
+    return out
+
+
+def unpack_bits(longs: Iterable[int], bits: int, count: int) -> list[int]:
+    """Inverse of :func:`pack_bits` (used by tests and validation tools)."""
+    mask = (1 << bits) - 1
+    out: list[int] = []
+    acc = 0
+    acc_bits = 0
+    for raw in longs:
+        acc |= (int(raw) & 0xFFFFFFFFFFFFFFFF) << acc_bits
+        acc_bits += 64
+        while acc_bits >= bits and len(out) < count:
+            out.append(acc & mask)
+            acc >>= bits
+            acc_bits -= bits
+    if len(out) != count:
+        raise ValueError(f"expected {count} values, decoded {len(out)}")
+    return out
+
+
+def palette_entry(state: str, use_compounds: bool) -> t.Base:
+    """Encode one palette entry in the 26.4.1 format.
+
+    Vanilla writes plain states as bare strings when every entry in the palette
+    is property-free.  If any entry carries properties the palette becomes a
+    list of compounds: simple states are encoded as ``{"": "<name>"}`` and
+    property-bearing states as ``{id: "<name>", properties: {...}}``.
+    """
+    name, props = split_state(state)
+    if not use_compounds:
+        if props:
+            raise ValueError("props present but use_compounds=False")
+        return t.String(name)
+    if not props:
+        return t.Compound({"": t.String(name)})
+    return t.Compound(
+        {
+            "id": t.String(name),
+            "properties": t.Compound({k: t.String(v) for k, v in sorted(props.items())}),
+        }
+    )
+
+
+def _encode_heightmap(values: list[int]) -> t.LongArray:
+    if len(values) != 256:
+        raise ValueError("heightmap needs 256 values")
+    mask = (1 << _HEIGHTMAP_BITS) - 1
+    longs: list[int] = []
+    for start in range(0, 256, _HEIGHTMAP_PER_LONG):
+        packed = 0
+        for slot, value in enumerate(values[start : start + _HEIGHTMAP_PER_LONG]):
+            packed |= (int(value) & mask) << (slot * _HEIGHTMAP_BITS)
+        longs.append(_signed64(packed))
+    assert len(longs) == _HEIGHTMAP_LONGS
+    return t.LongArray(longs)
+
+
+def compute_heightmaps(blocks: Mapping[tuple[int, int, int], str]) -> t.Compound:
+    """Compute the four vanilla heightmaps for one chunk from its blocks.
+
+    Values are ``highest_y + 1 - MIN_Y`` (0 = empty column), indexed z*16 + x.
+    All four maps are filled with the highest non-air block for now; the ship
+    generator can refine the solid/fluid classification later.
+    """
+    cols = [0] * 256
+    for (lx, y, lz), state in blocks.items():
+        if state in (AIR, "minecraft:cave_air", "minecraft:void_air"):
+            continue
+        value = y - MIN_Y + 1
+        if value > cols[lz * 16 + lx]:
+            cols[lz * 16 + lx] = value
+    return t.Compound(
+        {
+            "WORLD_SURFACE": _encode_heightmap(cols),
+            "MOTION_BLOCKING": _encode_heightmap(cols),
+            "MOTION_BLOCKING_NO_LEAVES": _encode_heightmap(cols),
+            "OCEAN_FLOOR": _encode_heightmap(cols),
+        }
+    )
+
+
+def build_section(section_y: int, entries: Mapping[tuple[int, int, int], str]) -> t.Compound:
+    """Build one section compound.
+
+    ``entries`` maps local (x, z, y-within-section) or rather (x, y, z) with
+    section-local coordinates 0..15 onto block state strings.  Missing entries
+    are air.
+    """
+    if not entries:
+        block_states = t.Compound({"palette": t.List[t.String]([t.String(AIR)])})
+    else:
+        states = sorted(set(entries.values()) | {AIR})
+        # Keep air as index 0, sort the rest for deterministic output.
+        palette_states = [AIR] + [s for s in states if s != AIR]
+        index_of = {s: i for i, s in enumerate(palette_states)}
+        parsed = [split_state(s) for s in palette_states]
+        use_compounds = any(props for _, props in parsed)
+        palette_tag: t.List
+        if use_compounds:
+            palette_tag = t.List[t.Compound](
+                [palette_entry(s, True) for s in palette_states]
+            )
+        else:
+            palette_tag = t.List[t.String]([t.String(s) for s in palette_states])
+        block_states = t.Compound({"palette": palette_tag})
+        if len(palette_states) > 1:
+            # Block-state palettes use at least 4 bits per entry in Anvil.
+            bits = max(4, (len(palette_states) - 1).bit_length())
+            indexed = [0] * 4096
+            for (lx, ly, lz), state in entries.items():
+                idx = index_of[state]
+                if idx:
+                    indexed[(ly << 8) | (lz << 4) | lx] = idx
+            longs = pack_bits(indexed, bits)
+            block_states["data"] = t.LongArray(longs)
+    return t.Compound(
+        {
+            "Y": t.Byte(section_y),
+            "block_states": block_states,
+            "biomes": t.Compound({"palette": t.List[t.String]([t.String(BIOME)])}),
+        }
+    )
+
+
+def build_chunk_nbt(
+    cx: int,
+    cz: int,
+    blocks: Mapping[tuple[int, int, int], str],
+    *,
+    is_light_on: bool = False,
+) -> nbtlib.File:
+    """Build one full chunk from world-relative-to-chunk block coordinates.
+
+    ``blocks`` maps chunk-local ``(x, y, z)`` with x,z in 0..15 and y in
+    MIN_Y..MAX_Y to block state strings.
+    """
+    by_section: dict[int, dict[tuple[int, int, int], str]] = {}
+    for (x, y, z), state in blocks.items():
+        if state == AIR:
+            continue
+        if not (0 <= x < 16 and 0 <= z < 16 and MIN_Y <= y <= MAX_Y):
+            raise ValueError(f"block out of chunk range: {(x, y, z)}")
+        sy = (y - MIN_Y) >> 4
+        local_y = y - (MIN_Y + (sy << 4))
+        by_section.setdefault(sy, {})[(x, local_y, z)] = state
+
+    sections = []
+    for sy in range(SECTION_COUNT):
+        sections.append(build_section(MIN_Y // 16 + sy, by_section.get(sy, {})))
+
+    post_processing = t.List[t.List[t.Int]](
+        [t.List[t.Int]([]) for _ in range(SECTION_COUNT)]
+    )
+
+    root = t.Compound(
+        {
+            "DataVersion": t.Int(DATA_VERSION),
+            "xPos": t.Int(cx),
+            "yPos": t.Int(MIN_Y // 16),
+            "zPos": t.Int(cz),
+            "status": t.String("minecraft:full"),
+            "LastUpdate": t.Long(0),
+            "InhabitedTime": t.Long(0),
+            "isLightOn": t.Byte(1 if is_light_on else 0),
+            "sections": t.List[t.Compound](sections),
+            "block_entities": t.List[t.Compound]([]),
+            "block_ticks": t.List[t.Compound]([]),
+            "fluid_ticks": t.List[t.Compound]([]),
+            "entities": t.List[t.Compound]([]),
+            "structures": t.Compound(
+                {"References": t.Compound({}), "starts": t.Compound({})}
+            ),
+            "PostProcessing": post_processing,
+            "Heightmaps": compute_heightmaps(blocks),
+        }
+    )
+    return nbtlib.File(root)
+
+
+def encode_chunk(nbt_file: nbtlib.File) -> bytes:
+    """Serialise a chunk NBT file to uncompressed big-endian bytes."""
+    import io
+
+    buf = io.BytesIO()
+    nbt_file.write(buf)
+    return buf.getvalue()
+
+
+def write_region_file(path: str, chunks: Mapping[tuple[int, int], bytes]) -> None:
+    """Write one .mca region file.
+
+    ``chunks`` maps chunk-local region coordinates (0..31, 0..31) to raw
+    uncompressed chunk NBT bytes.  Chunk payloads are zlib-compressed and
+    aligned to 4 KiB sectors per the Anvil format.
+    """
+    header = bytearray(8192)
+    body = bytearray()
+    sector_offset = 2  # 8 KiB header occupies sectors 0 and 1
+    stamp = int(time.time())
+    for (lx, lz), raw in sorted(chunks.items()):
+        if not (0 <= lx < 32 and 0 <= lz < 32):
+            raise ValueError(f"chunk coords out of region: {(lx, lz)}")
+        payload = zlib.compress(raw, 6)
+        # length field covers compression-type byte + compressed payload
+        entry = struct.pack(">I", len(payload) + 1) + b"\x02" + payload
+        sectors = math.ceil(len(entry) / 4096)
+        if sectors > 255:
+            raise ValueError(f"chunk payload too large: {len(entry)} bytes")
+        entry += b"\x00" * (sectors * 4096 - len(entry))
+        idx = (lx & 31) + (lz & 31) * 32
+        struct.pack_into(">I", header, idx * 4, (sector_offset << 8) | sectors)
+        struct.pack_into(">I", header, 4096 + idx * 4, stamp)
+        body += entry
+        sector_offset += sectors
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(header)
+        fh.write(body)

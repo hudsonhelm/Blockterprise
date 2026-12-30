@@ -1,0 +1,458 @@
+#!/usr/bin/env python3
+"""Render a generated world to PNG with headless Chunky.
+
+The helper builds a complete Chunky scene description, discovers the world's
+populated chunks from its region file headers, runs the bundled Chunky CLI and
+copies the finished snapshot to the requested output path.  It refuses to report
+success for an essentially blank image.
+
+Camera can be given explicitly (``--pos`` + ``--target``) or derived from a
+bounding box (``--view top|side|front|iso`` + ``--bbox``).
+
+Examples
+--------
+    python tools/render.py build/spike renders/spike.png \\
+        --pos 36 96 46 --target 6 65 6 --spp 16
+
+    python tools/render.py build/starblock renders/m1-side.png \\
+        --view side --bbox -152,0,-70,152,71,70
+
+Chunky camera convention used here (verified against a control render):
+    yaw   = atan2(dz, -dx)
+    pitch = -acos(-dy / dist)
+where (dx, dy, dz) = target - position.  Pitch 0 looks straight down,
+-pi/2 looks horizontally forward and -pi looks straight up.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CHUNKY_DIR = REPO_ROOT / "tools" / "chunky"
+JAVA_EXE = REPO_ROOT / "tools" / "java" / "bin" / ("java.exe" if os.name == "nt" else "java")
+CHUNKY_JAR = CHUNKY_DIR / "ChunkyLauncher.jar"
+
+# Scene settings taken from a working 2.5.0-snapshot scene.  World, camera and
+# chunk list are filled in per render.  yClipMin/yClipMax *must* cover the
+# world; Chunky silently produces an empty octree if they are left at 0.
+BASE_SCENE: dict = {
+    "sdfVersion": 10,
+    "exposure": 1.0,
+    "postprocess": "GAMMA",
+    "outputMode": "PNG",
+    "branchCount": 1,
+    "rayDepth": 4,
+    "pathTrace": True,
+    "dumpFrequency": 500,
+    "saveSnapshots": True,
+    "emittersEnabled": True,
+    "emitterIntensity": 1.0,
+    "fancierTranslucency": False,
+    "transmissivityCap": 1.0,
+    "sunSamplingStrategy": "FAST",
+    "waterShadingStrategy": "SIMPLEX",
+    "waterOpacity": 0.42,
+    "waterVisibility": 2.0,
+    "useCustomWaterColor": False,
+    "simplexWaterShader": {
+        "iterations": 4,
+        "frequency": 0.4,
+        "amplitude": 0.025,
+        "animationSpeed": 1.0,
+    },
+    "fog": {
+        "mode": "UNIFORM",
+        "uniformDensity": 0.0,
+        "skyFogDensity": 1.0,
+        "layers": [],
+        "color": {"red": 0.0, "green": 0.0, "blue": 0.0},
+        "fastFog": True,
+    },
+    "biomeColorsEnabled": True,
+    "biomeBlendingRadius": 3,
+    "transparentSky": False,
+    "waterWorldEnabled": False,
+    "waterWorldHeight": 0.0,
+    "waterWorldHeightOffsetEnabled": False,
+    "waterWorldClipEnabled": False,
+    "hideUnknownBlocks": False,
+    "sun": {
+        "altitude": 1.0471975511965976,
+        "azimuth": 1.2566370614359172,
+        "intensity": 1.25,
+        "luminosity": 100.0,
+        "apparentBrightness": 1.25,
+        "radius": 0.03,
+        "modifySunTexture": False,
+        "color": {"red": 1.0, "green": 1.0, "blue": 1.0},
+        "apparentColor": {"red": 1.0, "green": 1.0, "blue": 1.0},
+        "importanceSampling": {"chance": 0.1, "radius": 1.2},
+        "drawTexture": True,
+    },
+    "sky": {
+        "skyYaw": 0.0,
+        "skyPitch": 0.0,
+        "skyRoll": 0.0,
+        "skyMirrored": True,
+        "skyExposure": 1.0,
+        "skyLight": 1.0,
+        "apparentSkyLight": 1.0,
+        "mode": "SIMULATED",
+        "horizonOffset": 0.0,
+        "cloudsEnabled": False,
+        "cloudSize": 12.0,
+        "cloudOffset": {"x": 0.0, "y": 128.0, "z": 0.0},
+        "gradient": [
+            {
+                "color": {
+                    "red": 0.043137254901960784,
+                    "green": 0.6705882352941176,
+                    "blue": 0.7803921568627451,
+                },
+                "pos": 0.0,
+            },
+            {
+                "color": {
+                    "red": 0.4588235294117647,
+                    "green": 0.6666666666666666,
+                    "blue": 1.0,
+                },
+                "pos": 1.0,
+            },
+        ],
+        "color": {"red": 0.0, "green": 0.0, "blue": 0.0},
+        "simulatedSky": "Preetham",
+        "skyCacheResolution": 128,
+    },
+    "cameraPresets": {},
+    "materials": {},
+    "octreeImplementation": "NODE",
+    "emitterSamplingStrategy": "NONE",
+    "preventNormalEmitterWithSampling": True,
+    "animationTime": 0.0,
+    "renderer": "PATH_TRACER",
+    "previewRenderer": "PREVIEW_RENDERER",
+    "renderActors": False,
+    "entityLoadingPreferences": {
+        "se.llbit.chunky.entity.SquidEntity": True,
+        "se.llbit.chunky.entity.PlayerEntity": True,
+        "se.llbit.chunky.entity.BeaconBeam": True,
+        "se.llbit.chunky.entity.PaintingEntity": True,
+        "se.llbit.chunky.entity.PigEntity": True,
+        "se.llbit.chunky.entity.Book": True,
+        "se.llbit.chunky.entity.MooshroomEntity": True,
+        "se.llbit.chunky.entity.SheepEntity": True,
+        "se.llbit.chunky.entity.CowEntity": True,
+        "se.llbit.chunky.entity.ArmorStand": True,
+        "se.llbit.chunky.entity.ChickenEntity": True,
+        "other": True,
+    },
+    "bvhImplementation": "SAH_MA",
+    "additionalData": {},
+}
+
+
+def discover_chunks(world_dir: Path) -> list[list[int]]:
+    """Return occupied [chunk_x, chunk_z] pairs from overworld region headers."""
+    region_dir = world_dir / "dimensions" / "minecraft" / "overworld" / "region"
+    if not region_dir.is_dir():
+        raise FileNotFoundError(f"no overworld region folder: {region_dir}")
+
+    chunks: list[list[int]] = []
+    for region_path in sorted(region_dir.glob("r.*.*.mca")):
+        match = re.fullmatch(r"r\.(-?\d+)\.(-?\d+)\.mca", region_path.name)
+        if not match:
+            continue
+        rx, rz = int(match.group(1)), int(match.group(2))
+        with region_path.open("rb") as fh:
+            header = fh.read(4096)
+        if len(header) < 4096:
+            continue
+        for index in range(1024):
+            location = struct.unpack_from(">I", header, index * 4)[0]
+            if location == 0:
+                continue
+            local_x, local_z = index % 32, index // 32
+            chunks.append([rx * 32 + local_x, rz * 32 + local_z])
+    return sorted(chunks, key=lambda c: (c[1], c[0]))
+
+
+def look_at(pos: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
+    """Return Chunky (yaw, pitch) for a camera at pos looking at target."""
+    dx, dy, dz = (target[i] - pos[i] for i in range(3))
+    distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if distance == 0:
+        raise ValueError("camera position and target must differ")
+    pitch = -math.acos(max(-1.0, min(1.0, -dy / distance)))
+    yaw = math.atan2(dz, -dx)
+    return yaw, pitch
+
+
+def parse_bbox(text: str) -> tuple[float, float, float, float, float, float]:
+    parts = [float(p) for p in text.replace(" ", ",").split(",") if p]
+    if len(parts) != 6:
+        raise argparse.ArgumentTypeError("bbox must be x0,y0,z0,x1,y1,z1")
+    x0, x1 = sorted((parts[0], parts[3]))
+    y0, y1 = sorted((parts[1], parts[4]))
+    z0, z1 = sorted((parts[2], parts[5]))
+    return x0, y0, z0, x1, y1, z1
+
+
+def camera_for_view(
+    view: str,
+    bbox: tuple[float, float, float, float, float, float],
+    fov: float,
+    width: int,
+    height: int,
+) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    """Compute camera position and look-at target for a standard view."""
+    x0, y0, z0, x1, y1, z1 = bbox
+    center = ((x0 + x1) / 2.0, (y0 + y1) / 2.0, (z0 + z1) / 2.0)
+    size_x, size_y, size_z = x1 - x0, y1 - y0, z1 - z0
+    diag = math.sqrt(size_x**2 + size_y**2 + size_z**2)
+
+    vfov = math.radians(fov)
+    hfov = 2.0 * math.atan(math.tan(vfov / 2.0) * width / height)
+    margin = 1.12
+
+    def fit(horizontal_extent: float, vertical_extent: float) -> float:
+        return margin * max(
+            (horizontal_extent / 2.0) / max(math.tan(hfov / 2.0), 1e-6),
+            (vertical_extent / 2.0) / max(math.tan(vfov / 2.0), 1e-6),
+        )
+
+    if view == "top":  # from +Y, screen horizontal = X, screen vertical = Z
+        distance = fit(size_x, size_z)
+        direction = (0.0, 1.0, 0.0)
+    elif view == "side":  # from +Z, screen horizontal = X, screen vertical = Y
+        distance = fit(size_x, size_y)
+        direction = (0.0, 0.0, 1.0)
+    elif view == "front":  # from -X, screen horizontal = Z, screen vertical = Y
+        distance = fit(size_z, size_y)
+        direction = (-1.0, 0.0, 0.0)
+    elif view == "iso":
+        distance = (diag / 2.0) / max(math.tan(min(vfov, hfov) / 2.0), 1e-6) * margin
+        length = math.sqrt(1.0 + 0.45**2 + 1.0)
+        direction = (-1.0 / length, 0.45 / length, 1.0 / length)
+    else:  # pragma: no cover - argparse restricts choices
+        raise ValueError(f"unknown view: {view}")
+
+    pos = tuple(center[i] + direction[i] * distance for i in range(3))
+    return pos, center  # type: ignore[return-value]
+
+
+def build_scene(
+    *,
+    name: str,
+    world_dir: Path,
+    chunks: list[list[int]],
+    pos: tuple[float, float, float],
+    target: tuple[float, float, float],
+    fov: float,
+    width: int,
+    height: int,
+    spp: int,
+    y_min: int,
+    y_max: int,
+) -> dict:
+    yaw, pitch = look_at(pos, target)
+    scene = json.loads(json.dumps(BASE_SCENE))
+    scene.update(
+        {
+            "name": name,
+            "width": width,
+            "height": height,
+            "fullWidth": width,
+            "fullHeight": height,
+            "cropX": 0,
+            "cropY": 0,
+            "spp": 0,
+            "sppTarget": spp,
+            "renderTime": 0,
+            "yClipMin": y_min,
+            "yClipMax": y_max,
+            "yMin": y_min,
+            "yMax": y_max,
+            "world": {
+                "path": str(world_dir.resolve()),
+                "dimension": "minecraft:overworld",
+            },
+            "camera": {
+                "name": name,
+                "lockCamera": False,
+                "position": {"x": pos[0], "y": pos[1], "z": pos[2]},
+                "orientation": {"roll": 0.0, "pitch": pitch, "yaw": yaw},
+                "projectionMode": "PINHOLE",
+                "fov": fov,
+                "dof": "Infinity",
+                "focalOffset": 10.0,
+                "shift": {"x": 0.0, "y": 0.0},
+                "apertureShape": "CIRCLE",
+            },
+            "chunkList": chunks,
+        }
+    )
+    return scene
+
+
+def check_png(path: Path) -> tuple[str, bool]:
+    """Return (summary, looks_blank)."""
+    import numpy as np
+    from PIL import Image
+
+    image = Image.open(path).convert("RGB")
+    array = np.asarray(image)
+    flat = array.reshape(-1, 3)
+    std = flat.std(axis=0)
+    unique = len(np.unique(flat, axis=0))
+    summary = (
+        f"{image.width}x{image.height}, colors={unique}, "
+        f"std=({std[0]:.1f},{std[1]:.1f},{std[2]:.1f})"
+    )
+    looks_blank = unique < 32 or float(std.max()) < 4.0
+    return summary, looks_blank
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Render a world to PNG with headless Chunky.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("world", type=Path, help="world folder, e.g. build/spike or build/starblock")
+    parser.add_argument("out", type=Path, help="output PNG path, e.g. renders/spike.png")
+    parser.add_argument("--pos", nargs=3, type=float, metavar=("X", "Y", "Z"), help="camera position")
+    parser.add_argument("--target", nargs=3, type=float, metavar=("X", "Y", "Z"), help="look-at point")
+    parser.add_argument("--view", choices=["top", "side", "front", "iso"], help="standard view (needs --bbox)")
+    parser.add_argument("--bbox", type=parse_bbox, help="x0,y0,z0,x1,y1,z1 for --view")
+    parser.add_argument("--fov", type=float, default=70.0, help="vertical field of view in degrees (default: 70)")
+    parser.add_argument("--width", type=int, default=640)
+    parser.add_argument("--height", type=int, default=480)
+    parser.add_argument("--spp", type=int, default=16, help="samples per pixel (default: 16)")
+    parser.add_argument("--name", help="scene name (default: output file stem)")
+    parser.add_argument("--threads", type=int, default=min(os.cpu_count() or 4, 12))
+    parser.add_argument("--memory", default="4G", help="JVM max heap (default: 4G)")
+    parser.add_argument("--y-min", type=int, default=-64, help="vertical clip minimum (default: -64)")
+    parser.add_argument("--y-max", type=int, default=320, help="vertical clip maximum (default: 320)")
+    parser.add_argument("--allow-blank", action="store_true", help="treat a uniform image as success")
+    parser.add_argument("--verbose", action="store_true", help="print Chunky log path and captured log")
+    args = parser.parse_args(argv)
+
+    world_dir: Path = args.world
+    if not (world_dir / "level.dat").is_file():
+        parser.error(f"not a world folder (missing level.dat): {world_dir}")
+    if not CHUNKY_JAR.is_file():
+        parser.error(f"Chunky launcher not found: {CHUNKY_JAR}")
+    if not JAVA_EXE.is_file():
+        java = shutil.which("java")
+        if java is None:
+            parser.error(f"Java not found at {JAVA_EXE} and not on PATH")
+        java_exe = Path(java)
+    else:
+        java_exe = JAVA_EXE
+
+    if args.view:
+        if not args.bbox:
+            parser.error("--view requires --bbox x0,y0,z0,x1,y1,z1")
+        pos, target = camera_for_view(args.view, args.bbox, args.fov, args.width, args.height)
+    else:
+        if not args.pos or not args.target:
+            parser.error("give either --pos and --target, or --view and --bbox")
+        pos = tuple(args.pos)
+        target = tuple(args.target)
+
+    if args.width <= 0 or args.height <= 0 or args.spp <= 0:
+        parser.error("--width, --height and --spp must be positive")
+
+    name = re.sub(r"[^A-Za-z0-9_.-]+", "_", args.name or args.out.stem)
+    scratch = REPO_ROOT / "renders" / "_tmp" / name
+    if scratch.exists():
+        shutil.rmtree(scratch)
+    scratch.mkdir(parents=True)
+
+    chunks = discover_chunks(world_dir)
+    if not chunks:
+        parser.error(f"no populated chunks found in {world_dir}")
+
+    scene = build_scene(
+        name=name,
+        world_dir=world_dir,
+        chunks=chunks,
+        pos=pos,
+        target=target,
+        fov=args.fov,
+        width=args.width,
+        height=args.height,
+        spp=args.spp,
+        y_min=args.y_min,
+        y_max=args.y_max,
+    )
+    scene_path = scratch / f"{name}-scene.json"
+    scene_path.write_text(json.dumps(scene, indent=2), encoding="utf-8")
+
+    log_path = scratch / "render.log"
+    command = [
+        str(java_exe),
+        f"-Dchunky.home={CHUNKY_DIR}",
+        f"-Xmx{args.memory}",
+        "-jar",
+        str(CHUNKY_JAR),
+        "-render",
+        str(scene_path),
+        "-target",
+        str(args.spp),
+        "-threads",
+        str(args.threads),
+        "-f",
+    ]
+    with log_path.open("w", encoding="utf-8", errors="replace") as log_file:
+        completed = subprocess.run(
+            command,
+            cwd=str(CHUNKY_DIR),
+            stdout=log_file,
+            stderr=subprocess.STDOUT,
+            check=False,
+        )
+    if completed.returncode != 0:
+        print(f"Chunky failed with exit code {completed.returncode}; log: {log_path}", file=sys.stderr)
+        print("\n".join(log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-25:]), file=sys.stderr)
+        return completed.returncode
+
+    snapshot = scratch / "snapshots" / f"{name}-{args.spp}.png"
+    if not snapshot.is_file():
+        print(f"snapshot not produced: {snapshot}; log: {log_path}", file=sys.stderr)
+        return 1
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(snapshot, args.out)
+
+    summary, blank = check_png(args.out)
+    yaw, pitch = look_at(pos, target)
+    print(
+        f"rendered {args.out} ({summary}) "
+        f"chunks={len(chunks)} pos=(%.2f, %.2f, %.2f) yaw=%.3f pitch=%.3f"
+        % (pos[0], pos[1], pos[2], yaw, pitch)
+    )
+    if args.verbose:
+        print(f"scene: {scene_path}\nlog:   {log_path}")
+        print(log_path.read_text(encoding="utf-8", errors="replace"))
+    if blank and not args.allow_blank:
+        print(
+            f"warning: image looks blank ({summary}); scene/log in {scratch}",
+            file=sys.stderr,
+        )
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

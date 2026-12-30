@@ -12,10 +12,22 @@ __pycache__/
 .env
 .env.*
 
+# Local tools runtime (downloaded, re-downloadable)
+tools/java/
+tools/chunky/
+tools/node/
+tools/server/eula.txt
+tools/server/server.properties
+
 # Local test server runtime (re-downloadable / generated)
 tools/server/*.jar
+tools/server/libraries/
+tools/server/versions/
+tools/server/debug/
 tools/server/logs/
 tools/server/crash-reports/
+tools/server/spike/
+tools/server/flatprobe/
 tools/server/world*/
 tools/server/config/
 tools/server/usercache.json
