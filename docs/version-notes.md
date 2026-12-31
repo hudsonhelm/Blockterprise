@@ -126,8 +126,9 @@ Each section (`Y`, `block_states`, `biomes`):
   **M3** adds `minecraft:yellow_concrete` (stop frames, thresholds, saucer shaft bottom); it
   loads and renders in both the server and Chunky with no palette errors. Note that server
   validation saves empty force-loaded chunks back into the region files (the render helper
-  then lists ~1700 chunks instead of the fresh-write 138) — regenerate `build/starblock`
-  before packaging or counting chunks.
+  then lists ~1700 chunks instead of a fresh write: 138 for the ship-only `--m1`/`--m2`/
+  `--m3` worlds, 704 for the default world with the expanded terrain platform) — regenerate
+  `build/starblock` before packaging or counting chunks.
 - **M3/M4.1 interior render notes:** use explicit `--pos X Y Z --target X Y Z --fov` with
   the camera in the clear layer (`Y = floor + 1.6`, e.g. `52.6` on deck 50) and in the
   corridor rows `Z = -1..0` (aim at `Z = -0.5` or `2.5` for centred corridor views; cameras

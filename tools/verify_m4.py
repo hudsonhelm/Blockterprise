@@ -190,7 +190,7 @@ def build_checks() -> list[Check]:
         checks.append((label, x, y, z, block, negate))
 
     # --- Ground layer under the ship (M4.1) --------------------------------
-    for x, z in ((0, 0), (192, 110), (-192, -110), (192, -110), (-192, 110)):
+    for x, z in ((0, 0), (252, 170), (-252, -170), (252, -170), (-252, 170)):
         add(f"terrain grass ({x},{z})", x, -20, z, GRASS)
         add(f"terrain dirt -21 ({x},{z})", x, -21, z, DIRT)
         add(f"terrain dirt -22 ({x},{z})", x, -22, z, DIRT)
@@ -198,10 +198,10 @@ def build_checks() -> list[Check]:
         add(f"terrain stone -24 ({x},{z})", x, -24, z, STONE)
         add(f"terrain air above ({x},{z})", x, -19, z, AIR)
         add(f"terrain air below ({x},{z})", x, -25, z, AIR)
-    add("terrain edge outside +X", 193, -20, 0, AIR)
-    add("terrain edge outside -X", -193, -20, 0, AIR)
-    add("terrain edge outside +Z", 0, -20, 111, AIR)
-    add("terrain edge outside -Z", 0, -20, -111, AIR)
+    add("terrain edge outside +X", 253, -20, 0, AIR)
+    add("terrain edge outside -X", -253, -20, 0, AIR)
+    add("terrain edge outside +Z", 0, -20, 171, AIR)
+    add("terrain edge outside -Z", 0, -20, -171, AIR)
 
     # --- Refined exterior details (M4.1 items 1, 6, 9, 10) ------------------
     # Torpedo launcher housing at the forward base of the dorsal neck: a
@@ -881,14 +881,14 @@ def main() -> int:
             # individually rather than one 26x16 box.
             forceload_ranges = (
                 (-160, -80, 160, 80),
-                (192, 110, 192, 110),
-                (-192, -110, -192, -110),
-                (192, -110, 192, -110),
-                (-192, 110, -192, 110),
-                (193, 0, 193, 0),
-                (-193, 0, -193, 0),
-                (0, 111, 0, 111),
-                (0, -111, 0, -111),
+                (252, 170, 252, 170),
+                (-252, -170, -252, -170),
+                (252, -170, 252, -170),
+                (-252, 170, -252, 170),
+                (253, 0, 253, 0),
+                (-253, 0, -253, 0),
+                (0, 171, 0, 171),
+                (0, -171, 0, -171),
             )
             for x0, z0, x1, z1 in forceload_ranges:
                 conn.command(f"forceload add {x0} {z0} {x1} {z1}")

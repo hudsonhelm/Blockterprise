@@ -54,6 +54,7 @@ from enterprise_a.rooms import (
     ROOMS_PALETTE,
     SHUTTLEBAY_EXTENSION_X0,
     TERRAIN_LAYERS,
+    TERRAIN_MARGIN,
     TERRAIN_TOP_Y,
     TERRAIN_X,
     TERRAIN_Z,
@@ -221,6 +222,9 @@ def test_terrain_layer_below_keel(ctx):
     assert all(min(ys) <= y - TERRAIN_TOP_Y <= max(ys) for x, y, z in terrain)
     x0, x1 = TERRAIN_X
     z0, z1 = TERRAIN_Z
+    assert TERRAIN_MARGIN == 100
+    assert (x0, x1) == (X_MIN - 100, X_MAX + 100)
+    assert (z0, z1) == (Z_MIN - 100, Z_MAX + 100)
     assert len(terrain) == (x1 - x0 + 1) * (z1 - z0 + 1) * len(TERRAIN_LAYERS)
     for x in (x0, 0, x1):
         for z in (z0, 0, z1):

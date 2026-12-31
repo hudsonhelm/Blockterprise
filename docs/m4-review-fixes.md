@@ -189,7 +189,7 @@ rewrite of `rooms.py`/`test_rooms.py`; the commit messages state what each group
 | 9. Nacelles | Done for judgment: `NACELLE_SUPERELLIPSE = 2.4` (from 4.0), blue/light-blue bussard face inside light-gray border with `sea_lantern` backing; before/after comparison composites labelled with the cited references. | `renders/m4-compare-nacelle.png`, `m4-compare-bussard.png` |
 | 10. Hull smoothing | Done with the documented limit: `smooth_quartz_slab`/`smooth_stone_slab` top/bottom slabs on pylon, saucer and hull height steps; torpedo zone excluded (old livery box exclusion removed with the lettering); mirror symmetry verified (0 asymmetric pairs); tests/server checks pass; no envelope change, gaps or light leaks found. Swept front/back edges still step from above because slabs only smooth height; no rotated block displays were used. | historical before/after `renders/m4-compare-hull-*.png`, `m4-compare-side.png`; `renders/m4-hull-smoothing-*.png` also predates the livery removal |
 | User extra: heightened dome bridge | Done as far as safe: dome centre opened `y66 r2<=20`, `y67 r2<=16`, `y68 r2<=9` skipping protected skin and the 4x4 shaft cap, flush apex lantern at `(82,69,0)`, curved perimeter stations, central captain chair/dais, split helm/nav at `X=88`, enlarged 7-wide viewscreen at `X=90`, integrated turbolift alcove with top-slab header, dense flush ceiling lights (old hanging cube at `(85,65,0)` removed). | bridge tests + RCON probes; `m4-bridge.png` reads as a bridge; `m4-bridge-dome.png` is a dim/abstract ceiling view |
-| User extra: terrain Y=-20 | Done: flat 425,425-block platform, grass `Y=-20`, dirt `Y -21..-23`, stone `Y=-24`, `X -192..192`, `Z -110..110`; ship floats 20 blocks above it. | terrain tests/probes, `renders/m4-exterior-side.png`, `m4-terrain-overview.png` |
+| User extra: terrain Y=-20 | Initially done as a flat 425,425-block platform at `X -192..192`, `Z -110..110`; **expanded post-review to 861,025 blocks** at `X -252..252`, `Z -170..170` (100 blocks past the ship footprint each side). Grass `Y=-20`, dirt `Y -21..-23`, stone `Y=-24`; ship floats 20 blocks above it. | terrain tests/probes, re-rendered `renders/m4-exterior-side.png`, `m4-exterior-bow.png`, `m4-terrain-overview.png` |
 | User extra: floor numbers | Done: 3x3 black glyphs on white backing at all 19 stops (18 wall signs + bridge floor `62` panel with white margin); wall `Z=1` mirrored so signs read left-to-right from corridors; `5` glyph fixed; `0` and `9` still share a shape (crude 3x3 font). | floor-number tests + RCON probes; `m4-floor-number-trunk.png` ("50"), `m4-floor-number-saucer.png` ("54"), `m4-floor-number-bridge.png` ("62") |
 | User extra: stairs | Done: 15 flights (60 stair blocks), 2->6 at `X 14..17, Z=2`, trunk 6->50 at `X 20..23, Z=-3`, saucer 50->62 at `X 75..78, Z=-3`; upper slab holes at `x0+1,x0+2`; all stair cells lit >= 8. | stairs tests/probes, `m4-stairs-deck2.png`, `m4-stairs-trunk.png`, `m4-stairs-saucer.png` |
 | User extra: nacelle interiors | Done: hollow lit teleport-only strip in both nacelles (`X -147..-6`, `Z ±45..55`), **ceiling raised one cube at user request to `Y 59..62` clear** with `sea_lantern` ceiling lamps at `Y 63`, no pylon connection, protected skin/windows untouched. | nacelle tests/probes, re-rendered `m4-nacelle-interior.png` |
@@ -215,14 +215,27 @@ rewrite of `rooms.py`/`test_rooms.py`; the commit messages state what each group
   now asserts each exact stair state and `verify_m4.py` probes expect the corrected facings;
   `renders/m4-conference-room.png` was re-rendered from a far-corner camera that shows the
   inward-facing arrangement (the old camera sat on the new north backrest row).
-- **Current default world after these requests:** **592,198 blocks** = **166,773 ship** in
-  the unchanged **305 × 71 × 141** envelope + **425,425 terrain**; 350 chunks, 41 states,
-  protected M2 set **59,249** with 0 protected blocks changed. Verified: **92/92** unit
-  tests; `verify_m4.py` 2,191/2,191; `verify_m3.py` 1,190/1,190 on `--m3`;
-  `verify_m2.py` 72/72 on `--m2`; `verify_m1.py` 25/25 on `--m1`. Updated renders:
-  `m4-exterior-side.png`, `m4-exterior-bow.png`, `m4-nacelle-after.png`,
-  `m4-registry-underside.png` (M2 world, livery-free underside),
-  `m4-nacelle-interior.png` and `m4-conference-room.png`.
+- **Expand the terrain platform to 100 blocks past the footprint:** added
+  `TERRAIN_MARGIN = 100` in `rooms.py` and derived `TERRAIN_X`/`TERRAIN_Z` from
+  `X_MIN`/`X_MAX`/`Z_MIN`/`Z_MAX`, changing the land from `X -192..192`, `Z -110..110` to
+  `X -252..252`, `Z -170..170` (861,025 terrain blocks; grass 172,205, dirt 516,615, stone
+  172,205). `test_rooms.py` asserts the exact 100-block margin and extents; `verify_m4.py`
+  corner, outside-edge and `forceload` probes moved to the new edges. Re-rendered
+  `m4-terrain-overview.png` from the whole-world bbox plus `m4-exterior-side.png` and
+  `m4-exterior-bow.png`.
+- **Import script:** `tools/import_world.ps1` copies the current `build\starblock` into
+  `%APPDATA%\.minecraft\saves\Starblock 12-31.1`; if the target exists it aborts unless
+  `-Force` is supplied, in which case it first saves a `.zip` backup in `backups\`. The
+  final world was imported with this script.
+- **Current default world after these requests:** **1,027,798 blocks** = **166,773 ship** in
+  the unchanged **305 × 71 × 141** envelope + **861,025 terrain** (100 blocks past the ship
+  footprint each side); 704 chunks, 41 states, protected M2 set **59,249** with 0 protected
+  blocks changed. Verified: **92/92** unit tests; `verify_m4.py` 2,191/2,191;
+  `verify_m3.py` 1,190/1,190 on `--m3`; `verify_m2.py` 72/72 on `--m2`;
+  `verify_m1.py` 25/25 on `--m1`. Updated renders: `m4-exterior-side.png`,
+  `m4-exterior-bow.png`, `m4-nacelle-after.png`, `m4-registry-underside.png` (M2 world,
+  livery-free underside), `m4-nacelle-interior.png`, `m4-conference-room.png` and
+  `m4-terrain-overview.png`.
 
 ### Defaults used
 
@@ -275,5 +288,8 @@ rewrite of `rooms.py`/`test_rooms.py`; the commit messages state what each group
   (`Y 59..62`) with ceiling lamps at `Y 63`; still no equipment or seating.
 - `m4-floor-number-*`: wall signs fill the frame at corridor width; bridge floor `62` panel
   is clear. `0`/`9` still identical.
+- `m4-terrain-overview.png`: framing the full 505 × 341 platform makes the ship small in
+  the frame; the full boundary is visible, while the side/bow renders show the ship closer
+  with the ground running past the frame edges.
 - No in-game player walkthrough was performed; walkability is geometric BFS and server
   block/light checks only.

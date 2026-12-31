@@ -59,10 +59,11 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   temporary stairs between all adjacent deck pairs, 3x3 floor-number glyphs at all 19 stops
   (white-backed; wall signs read from corridors), hollow lit teleport-only nacelle interiors
   (Y 59..62 clear, ceiling lamps at Y 63), heightened/open dome bridge ceiling, and a
-  grass/dirt/stone terrain platform at Y = -20..-24 (`X -192..192`, `Z -110..110`). The
-  `NCC-1701-A` livery lettering was removed at the user's request so the saucer underside and
-  both nacelle flanks blend into continuous hull plating. Current default world: 592,198
-  blocks (166,773 ship + 425,425 terrain), 350 chunks, 41 vanilla states; exact ship envelope
+  grass/dirt/stone terrain platform at Y = -20..-24, expanded post-review to 100 blocks past
+  the ship footprint in every direction (`X -252..252`, `Z -170..170`, `TERRAIN_MARGIN = 100`).
+  The `NCC-1701-A` livery lettering was removed at the user's request so the saucer underside
+  and both nacelle flanks blend into continuous hull plating. Current default world: 1,027,798
+  blocks (166,773 ship + 861,025 terrain), 704 chunks, 41 vanilla states; exact ship envelope
   remains **305 x 71 x 141** (filter `y >= 0`). Details and
   remaining defects: [`docs/m4-rooms.md`](docs/m4-rooms.md) and
   [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md).
@@ -149,12 +150,14 @@ Blockterprise/
 ## Current status
 
 - **2026-12-31 — M4.1 complete: review fixes (items 1-10) + user requests; post-review
-  livery removal, taller nacelle ceiling and inward-facing conference chairs.** Default
-  `build\starblock`: 592,198 blocks (166,773 ship blocks in the unchanged **305 x 71 x 141**
-  envelope + 425,425 terrain blocks on the `Y = -20` grass platform, `X -192..192`,
-  `Z -110..110`, whole-world bbox `x[-192..192], y[-24..70], z[-110..110]`), 350 chunks,
-  41 vanilla states, no block entities; protected M2 set recomputed to **59,249** and 0
-  protected blocks altered by interiors. Implemented: raised torpedo bay; corridor side
+  livery removal, taller nacelle ceiling, inward-facing conference chairs and expanded
+  terrain.** Default `build\starblock`: 1,027,798 blocks (166,773 ship blocks in the unchanged
+  **305 x 71 x 141** envelope + 861,025 terrain blocks on the `Y = -20` grass platform,
+  `X -252..252`, `Z -170..170`, 100 blocks past the ship footprint each side, whole-world
+  bbox `x[-252..252], y[-24..70], z[-170..170]`), 704 chunks, 41 vanilla states, no block
+  entities; protected M2 set recomputed to **59,249** and 0 protected blocks altered by
+  interiors. Imported as `%APPDATA%\.minecraft\saves\Starblock 12-31.1` via
+  `tools\import_world.ps1`. Implemented: raised torpedo bay; corridor side
   walls/end caps with room/shaft/branch openings; light >= 8 on all reachable interior cells
   (flush `pearlescent_froglight`); enlarged hull-shaped engineering with partial-block
   furniture, circular six-pad transporter, bridge heightening/rebuild with flush lights and
@@ -165,8 +168,9 @@ Blockterprise/
   hull smoothing slabs on pylon/saucer/hull (no old livery exclusion box; underside windows
   and slabs resume there), nacelle superellipse 2.4 + blue bussards + cited references,
   shared log-scan false-alarm fix, **removal of the `NCC-1701-A` livery lettering** so
-  the saucer underside and both nacelle flanks blend into continuous aztec plating, and
-  conference-room chairs turned to face the table (backrests away from it).
+  the saucer underside and both nacelle flanks blend into continuous aztec plating,
+  conference-room chairs turned to face the table (backrests away from it), and the terrain
+  platform enlarged to 100 blocks beyond the ship footprint on every side.
   Verified: **92/92** unit tests, **2,191/2,191**
   `verify_m4.py`, **1,190/1,190** `verify_m3.py` (M3 world), **72/72** `verify_m2.py` (M2
   world), **25/25** `verify_m1.py` (M1 world), all with no block/palette log errors.
@@ -174,7 +178,7 @@ Blockterprise/
   `renders/m4-hull-smoothing-*.png` (pre-livery-removal);
   current review renders `renders/m4-*.png` (interior rooms, bridge/dome/floor numbers,
   corridors, stairs, shuttlebay, taller nacelle interior, livery-free exterior/nacelle/
-  underside/torpedo/terrain) inspected; remaining
+  underside/torpedo and full-platform terrain overview) inspected; remaining
   defects and defaults recorded in `docs/m4-review-fixes.md` and `docs/m4-rooms.md`.
   Next milestone: **M5 turbolift datapack logic** (not started).
 - **2026-12-30 — M4 complete: rough signature rooms.** Repo at `D:\Projects\Blockterprise`,

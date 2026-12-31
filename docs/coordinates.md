@@ -38,8 +38,9 @@ These are model dimensions derived from the reference drawings (not claimed as c
 **M4.1 note:** the hull envelope below is unchanged (`x[-152..152]`, `y[0..70]`,
 `z[-70..70]`, **305 × 71 × 141**). The default M4.1 world also contains the flat terrain
 platform: grass top at `Y = -20`, dirt at `Y -21..-23`, stone at `Y = -24`, spanning
-`X -192..192`, `Z -110..110` (425,425 blocks; 85,085 columns x 5 layers). The **whole-world**
-bounding box is therefore `x[-192..192], y[-24..70], z[-110..110]` = **385 × 95 × 221**;
+`X -252..252`, `Z -170..170` — 100 blocks past the ship footprint on every side
+(`TERRAIN_MARGIN = 100`; 861,025 blocks; 172,205 columns x 5 layers). The **whole-world**
+bounding box is therefore `x[-252..252], y[-24..70], z[-170..170]` = **505 × 95 × 341**;
 filter `y >= 0` for ship-only checks. `--m1`/`--m2`/`--m3` worlds still have no terrain and
 stay at the ship bbox. Since M4.1, partial blocks (slabs, stairs, trapdoors, carpets,
 buttons; no block entities) are allowed for interior furniture and hull smoothing; concrete

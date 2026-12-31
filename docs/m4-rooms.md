@@ -8,11 +8,12 @@ tests, headless-server RCON assertions and all review renders pass on the final 
 > `552622b`** (174,647 blocks, 20 states, 60,245 protected, 80 tests, 1,819 RCON probes);
 > they are kept for history. Current default `build/starblock` is **M4.1**:
 >
-> - **World:** **592,198** blocks = **166,773 ship blocks** in the unchanged ship envelope
->   **305 × 71 × 141** (`x[-152..152], y[0..70], z[-70..70]`) + **425,425 terrain blocks**
->   (grass `Y=-20` 85,085; dirt `Y -21..-23` 255,255; stone `Y=-24` 85,085; columns
->   `X -192..192, Z -110..110`), 350 chunks, 4 regions, **41 vanilla states**, no block
->   entities; whole-world bbox `x[-192..192], y[-24..70], z[-110..110]` = 385 × 95 × 221.
+> - **World:** **1,027,798** blocks = **166,773 ship blocks** in the unchanged ship envelope
+>   **305 × 71 × 141** (`x[-152..152], y[0..70], z[-70..70]`) + **861,025 terrain blocks**
+>   (grass `Y=-20` 172,205; dirt `Y -21..-23` 516,615; stone `Y=-24` 172,205; columns
+>   `X -252..252, Z -170..170`, 100 blocks past the ship footprint each side), 704 chunks,
+>   4 regions, **41 vanilla states**, no block entities; whole-world bbox
+>   `x[-252..252], y[-24..70], z[-170..170]` = 505 × 95 × 341.
 >   Protected M2 set recomputed to **59,249**; 0 protected M2 blocks altered by M3/M4/M4.1
 >   interiors. Historical M4 counts in the palette table below are superseded by these
 >   current counts: `white_concrete` 71,389; `smooth_quartz` 61,873; `light_gray_concrete`
@@ -46,7 +47,8 @@ tests, headless-server RCON assertions and all review renders pass on the final 
 >   flights (2->6 `X 14..17, Z=2`; trunk 6->50 `X 20..23, Z=-3`; saucer 50->62
 >   `X 75..78, Z=-3`); hollow lit teleport-only nacelle interiors `X -147..-6, Y 59..62,
 >   Z ±45..55` (ceiling raised one cube at user request) with `sea_lantern` lamps at
->   `Y=63`; terrain platform at `Y=-20..-24`.
+>   `Y=63`; terrain platform at `Y=-20..-24` extending 100 blocks past the ship footprint in
+>   all directions (`TERRAIN_MARGIN = 100`; enlarged post-review).
 > - **Current files/tests/gates:** `rooms.py` (all room builders, bridge, floor numbers,
 >   terrain, stairs, nacelles, floor numbers), `interior.py` (corridor walls, lights,
 >   shafts), `exterior.py`/`ship.py` (items 1/8/9/10 + livery removal), `anvil.py`
@@ -64,7 +66,7 @@ tests, headless-server RCON assertions and all review renders pass on the final 
 >   `m4-corridor-wall`, `m4-branch-corridor`, `m4-stairs-{deck2,trunk,saucer}`,
 >   `m4-shuttlebay`, `m4-shuttlebay-aft`, `m4-shuttlebay-hatch`, `m4-nacelle-interior`
 >   (re-rendered with taller ceiling), updated livery-free exterior/nacelle/underside views,
->   torpedo/terrain views) plus historical before/after `m4-before-*.png` /
+>   torpedo and full-platform terrain overview) plus historical before/after `m4-before-*.png` /
 >   `m4-compare-*.png` captured before the livery removal, with the cited FSD and
 >   Roddenberry Archive references. Review notes,
 >   remaining defects, defaults and skips are in

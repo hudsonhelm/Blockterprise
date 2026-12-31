@@ -38,7 +38,7 @@ from .interior import (
     build_interior_context,
     build_shafts,
 )
-from .ship import DEFAULT, SilhouetteParams
+from .ship import DEFAULT, SilhouetteParams, X_MAX, X_MIN, Z_MAX, Z_MIN
 from .world import World
 
 # ---------------------------------------------------------------------------
@@ -1694,8 +1694,9 @@ def build_nacelle_interiors(
 # ---------------------------------------------------------------------------
 # Ground layer underneath the ship
 # ---------------------------------------------------------------------------
-TERRAIN_X = (-192, 192)
-TERRAIN_Z = (-110, 110)
+TERRAIN_MARGIN = 100  # blocks of land beyond the ship footprint in every direction
+TERRAIN_X = (X_MIN - TERRAIN_MARGIN, X_MAX + TERRAIN_MARGIN)
+TERRAIN_Z = (Z_MIN - TERRAIN_MARGIN, Z_MAX + TERRAIN_MARGIN)
 TERRAIN_TOP_Y = -20
 TERRAIN_LAYERS = (
     (0, GRASS),
@@ -1707,7 +1708,7 @@ TERRAIN_LAYERS = (
 
 
 def build_terrain(world: World) -> None:
-    """Add a wide flat grass/dirt/stone platform around 20 blocks below the keel."""
+    """Add a wide flat grass/dirt/stone platform 100 blocks beyond the ship footprint."""
     for x in range(TERRAIN_X[0], TERRAIN_X[1] + 1):
         for z in range(TERRAIN_Z[0], TERRAIN_Z[1] + 1):
             for dy, state in TERRAIN_LAYERS:

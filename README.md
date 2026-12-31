@@ -12,11 +12,12 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
 
 - **Ship envelope (unchanged):** 1 block = 1 m; bow +X, stern −X, centreline Z = 0, keel
   Y = 0; exactly **305 × 71 × 141** blocks (`x[-152..152]`, `y[0..70]`, `z[-70..70]`).
-  The default M4.1 world also has a flat **terrain platform** (grass at Y = −20, dirt at
-  Y −21..−23, stone at Y −24, `X -192..192`, `Z -110..110`), so the whole-world bbox is
-  `x[-192..192], y[-24..70], z[-110..110]` = **385 × 95 × 221**; filter `y >= 0` for
+  The default M4.1 world also has a flat **terrain platform** reaching 100 blocks past the
+  ship footprint in every direction (grass at Y = −20, dirt at Y −21..−23, stone at Y −24,
+  `X -252..252`, `Z -170..170`), so the whole-world bbox is
+  `x[-252..252], y[-24..70], z[-170..170]` = **505 × 95 × 341**; filter `y >= 0` for
   ship-only checks. See [`docs/coordinates.md`](docs/coordinates.md).
-- **World size:** **592,198** blocks (166,773 ship blocks + 425,425 terrain blocks), 350
+- **World size:** **1,027,798** blocks (166,773 ship blocks + 861,025 terrain blocks), 704
   chunks, **41 vanilla states**, no block entities, no mods, no rotated block displays.
   Partial vanilla blocks (slabs, stairs, trapdoors, carpets, buttons) are now allowed and
   used for interior furniture and hull smoothing.
@@ -38,7 +39,7 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
   read from corridors, bridge floor `62`), **temporary stair flights** between all 15
   adjacent deck pairs, **hollow lit nacelle interiors** (teleport-only, no pylon connection,
   static lamps; ceiling raised one block to `Y 59..62` with lamps at `Y 63`), and the
-  **terrain platform**.
+  **terrain platform** (enlarged to 100 blocks beyond the ship footprint on every side).
 - **Verification:** **92/92** unit tests pass (13 Anvil/world + 9 M1 + 15 M2 + 13 M3 +
   38 M4/M4.1 rooms + 4 shared log-filter tests); **2,191/2,191** RCON assertions pass on the
   headless 26.4.1 server via `tools/verify_m4.py` with no block/palette parse errors. The
@@ -46,7 +47,7 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
   `tools/verify_m2.py` 72/72, `tools/verify_m1.py` 25/25.
 - **Renders reviewed:** `renders/m4-*.png` (rooms, bridge/dome/floor numbers, corridors,
   stairs, shuttlebay, taller nacelle interior, updated exterior without livery,
-  torpedo/terrain) plus historical before/after
+  torpedo/full-platform terrain) plus historical before/after
   `renders/m4-compare-*.png` and `m4-hull-smoothing-*.png` (nacelle, bussard and hull
   smoothing beside cited references; captured before the livery removal). Remaining
   defects, defaults and
@@ -69,9 +70,10 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
 - **Next:** M5 — turbolift datapack logic in vanilla Java (not started), then M6 — packaging
   and handoff.
 
-World name **Starblock** is locked; delivery path is
-`%APPDATA%\.minecraft\saves\Starblock` (never overwrite an existing save; generated worlds
-stay in `build/` until you copy them yourself). The M4.1 deliverable is in `build/starblock`.
+World name **Starblock** is locked; the M4.1 deliverable is in `build/starblock`, and the
+current build has been imported as `%APPDATA%\.minecraft\saves\Starblock 12-31.1` with
+`tools\import_world.ps1`. The script refuses to replace an existing save unless `-Force` is
+passed, and with `-Force` it first backs the old save up into `backups\` as a `.zip`.
 
 ## Layout
 
@@ -79,7 +81,7 @@ stay in `build/` until you copy them yourself). The M4.1 deliverable is in `buil
 |---|---|
 | `generator/` | Python package (`enterprise_a`) that voxelises the ship and writes the world |
 | `datapacks/` | Turbolift datapack source (vanilla Java) |
-| `tools/` | `render.py`, verification scripts, local test-server runtime, portable Java 25 and Chunky (git-ignored) |
+| `tools/` | `render.py`, `import_world.ps1`, verification scripts, local test-server runtime, portable Java 25 and Chunky (git-ignored) |
 | `build/` | Generated world / schematic output (reproducible, not tracked) |
 | `renders/` | Final PNG previews used for visual review (`_tmp/` is scratch, ignored) |
 | `docs/` | Deck plan, palette, coordinate conventions, version notes, review record |
@@ -118,6 +120,9 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py -m enterprise_a.starblock --m1
 & $py tools/verify_m1.py
 & $py -m enterprise_a.starblock
+
+# import build/starblock into %APPDATA%\.minecraft\saves\Starblock 12-31.1
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\import_world.ps1
 
 # exterior review render (use the ship bbox; terrain sits below Y=0)
 & $py tools/render.py build/starblock renders/m4-exterior-side.png --view side --bbox -152,0,-70,152,71,70 --spp 64 --width 1200 --height 520
