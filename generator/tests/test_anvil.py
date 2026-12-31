@@ -23,8 +23,22 @@ from enterprise_a.world import World, build_level_dat, build_world_gen_settings
 def test_pack_unpack_roundtrip(bits: int):
     values = [(i * 37 + 11) & ((1 << bits) - 1) for i in range(4096)]
     packed = pack_bits(values, bits)
-    assert len(packed) == (4096 * bits + 63) // 64
+    per_long = 64 // bits
+    assert len(packed) == (4096 + per_long - 1) // per_long
     assert unpack_bits(packed, bits, 4096) == values
+
+
+def test_five_bit_storage_matches_vanilla_long_count():
+    # Vanilla SimpleBitStorage: 12 five-bit values per long -> 342 longs for
+    # 4096 block states (the server rejects 320 as an invalid storage length).
+    f = build_chunk_nbt(
+        0,
+        0,
+        {(i % 16, 64 + i // 16, 0): f"minecraft:test_{i}" for i in range(20)},
+    )
+    sec = [s for s in f["sections"] if int(s["Y"]) == 4][0]
+    assert len(sec["block_states"]["palette"]) == 21  # air + 20 states
+    assert len(sec["block_states"]["data"]) == 342
 
 
 def test_heightmap_layout():

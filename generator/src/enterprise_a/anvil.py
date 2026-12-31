@@ -58,43 +58,41 @@ def _signed64(value: int) -> int:
 
 
 def pack_bits(values: Iterable[int], bits: int) -> list[int]:
-    """Pack integer values as a compact little-endian bitstream of 64-bit longs.
+    """Pack integer values into fixed-width slots inside 64-bit longs.
 
-    Verified against server-generated 26.4.1 chunks: the first value occupies
-    the least-significant bits of the first long, values continue upward and may
-    straddle long boundaries.  The final partial long is zero-padded.
+    Vanilla's ``SimpleBitStorage`` divides 64 by ``bits`` and stores that many
+    values per long, low-first; values do **not** straddle long boundaries and
+    the unused high bits of each long stay zero.  For 5-bit block states this
+    means 12 values per long and 342 longs for 4096 entries (not 320).  Bits
+    that divide 64 (4, 8, 16) happen to look like a continuous stream.
     """
     if not 1 <= bits <= 64:
         raise ValueError(f"bits must be 1..64, got {bits}")
+    values = list(values)
+    per_long = 64 // bits
     mask = (1 << bits) - 1
-    acc = 0
-    acc_bits = 0
     out: list[int] = []
-    for value in values:
-        acc |= (int(value) & mask) << acc_bits
-        acc_bits += bits
-        while acc_bits >= 64:
-            out.append(_signed64(acc & 0xFFFFFFFFFFFFFFFF))
-            acc >>= 64
-            acc_bits -= 64
-    if acc_bits:
-        out.append(_signed64(acc & 0xFFFFFFFFFFFFFFFF))
+    for start in range(0, len(values), per_long):
+        packed = 0
+        for slot, value in enumerate(values[start : start + per_long]):
+            packed |= (int(value) & mask) << (slot * bits)
+        out.append(_signed64(packed))
     return out
 
 
 def unpack_bits(longs: Iterable[int], bits: int, count: int) -> list[int]:
     """Inverse of :func:`pack_bits` (used by tests and validation tools)."""
+    per_long = 64 // bits
     mask = (1 << bits) - 1
     out: list[int] = []
-    acc = 0
-    acc_bits = 0
     for raw in longs:
-        acc |= (int(raw) & 0xFFFFFFFFFFFFFFFF) << acc_bits
-        acc_bits += 64
-        while acc_bits >= bits and len(out) < count:
-            out.append(acc & mask)
-            acc >>= bits
-            acc_bits -= bits
+        word = int(raw) & 0xFFFFFFFFFFFFFFFF
+        for slot in range(per_long):
+            if len(out) >= count:
+                break
+            out.append((word >> (slot * bits)) & mask)
+        if len(out) >= count:
+            break
     if len(out) != count:
         raise ValueError(f"expected {count} values, decoded {len(out)}")
     return out
