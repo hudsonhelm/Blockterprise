@@ -42,9 +42,18 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   2–50) and `X 81..82` (saucer/bridge, stops floors 42–62), both `Z = -1..0`. All exposed M2
   surface blocks and decorative glass/glow blocks are protected and never altered. Details:
   [`docs/m3-interior.md`](docs/m3-interior.md).
-- **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md) and
-  [`docs/m3-interior.md`](docs/m3-interior.md): 12 M2 exterior states plus
-  `minecraft:yellow_concrete` for stop markers (no block entities, vanilla only).
+- **Signature rooms (implemented in M4):** bridge (deck 62), ready room and conference room
+  (deck 58), transporter room, sickbay and sample crew quarters (deck 50), cargo bay (deck 10),
+  main engineering (decks 18 + 22 around a warp core) and the two-deck-high shuttlebay
+  (decks 14 + 18, reached by a deck-14 branch corridor from the trunk corridor). Rectangular
+  rooms use 1-block perimeter walls, 2×2 doorways with yellow jambs/thresholds and lit lintels,
+  and a 3-clear-block interior; all are lit and walkable. Details and anchors:
+  [`docs/m4-rooms.md`](docs/m4-rooms.md).
+- **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md),
+  [`docs/m3-interior.md`](docs/m3-interior.md) and [`docs/m4-rooms.md`](docs/m4-rooms.md):
+  12 M2 exterior states, `minecraft:yellow_concrete` for stop markers, plus 7 M4 plain
+  full-cube states (`red_concrete`, `blue_concrete`, `light_blue_concrete`, `cyan_concrete`,
+  `iron_block`, `gold_block`, `bookshelf`) — 20 states total, no block entities, vanilla only.
 - Do not invent reference dimensions as canon; treat kickoff figures as working numbers and
   verify against sources when geometry is finalised.
 
@@ -79,28 +88,32 @@ Blockterprise/
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
 
-## Toolchain and commands (M3, verified 2026-12-30)
+## Toolchain and commands (M4, verified 2026-12-30)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 48 tests).
-- Ship generator: `& $py -m enterprise_a.starblock` writes the M3 interior world into
-  git-ignored `build\starblock` (overwrites); `--m2` writes the exterior-only M2 world;
-  `--m1` writes the plain M1 silhouette. Geometry/profiles live in
-  `generator\src\enterprise_a\ship.py`; the exterior shell pass lives in
-  `generator\src\enterprise_a\exterior.py`; the M3 interior pass (deck footprints, corridors,
-  shafts and stop markers) lives in `generator\src\enterprise_a\interior.py`.
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 80 tests).
+- Ship generator: `& $py -m enterprise_a.starblock` writes the M4 world with rooms into
+  git-ignored `build\starblock` (overwrites); `--m3` writes the M3 interior world without
+  rooms; `--m2` writes the exterior-only M2 world; `--m1` writes the plain M1 silhouette.
+  Geometry/profiles live in `generator\src\enterprise_a\ship.py`; the exterior shell pass
+  lives in `generator\src\enterprise_a\exterior.py`; the M3 interior pass (deck footprints,
+  corridors, shafts and stop markers) lives in
+  `generator\src\enterprise_a\interior.py` (exposes `build_interior_context()` for M4); the
+  M4 rooms pass lives in `generator\src\enterprise_a\rooms.py`.
 - Java 25 portable JDK: `tools\java\bin\java.exe`.
 - Official 26.4.1 server jar: `tools\server\server.jar`; config in git-ignored
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
-- Server validation: `& $py tools\verify_m3.py` starts the server on `build\starblock`, runs
-  1,188 read-only RCON block assertions (67 M2 exterior regression probes + M3 decks,
-  corridors, shafts and stops), scans the server log for block/palette parse errors, then
-  stops the server cleanly (temporary `forceload` of the ship chunks).
+- Server validation: `& $py tools\verify_m4.py` starts the server on `build\starblock`, runs
+  1,819 read-only RCON block assertions (67 M2 exterior probes + preserved M3 decks,
+  corridors, shafts and stops + all M4 rooms and branch corridor), scans the server log for
+  block/palette parse errors, then stops the server cleanly (temporary `forceload` of the ship
+  chunks). `tools\verify_m3.py` is the historical M3 gate (1,188 assertions) and requires an
+  M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate default M4).
   `tools\verify_m2.py` is the historical M2 gate (70 assertions) and requires an M2 world
-  (`& $py -m enterprise_a.starblock --m2` first); `tools\verify_m1.py` is the historical M1
-  gate (25 assertions) and targets the `--m1` silhouette world. With no players online,
-  manual RCON `execute if block` checks need `forceload add -160 -80 160 80` first.
+  (`--m2`); `tools\verify_m1.py` is the historical M1 gate (25 assertions) and targets the
+  `--m1` silhouette world. With no players online, manual RCON `execute if block` checks need
+  `forceload add -160 -80 160 80` first.
 - Renderer: `tools\render.py` wraps headless Chunky (`tools\chunky\`) and writes review PNGs
   to `renders/`; scratch goes to ignored `renders\_tmp\`. It sets `yClipMin`/`yClipMax` to
   cover the world — do not reuse hand-made scenes with those at 0 (renders come out blank).
@@ -114,7 +127,28 @@ Blockterprise/
 
 ## Current status
 
-- **2026-12-30 — M3 complete: decks, corridors & turbolift shafts.** Repo at
+- **2026-12-30 — M4 complete: rough signature rooms.** Repo at `D:\Projects\Blockterprise`,
+  remote `https://github.com/hudsonhelm/Blockterprise` (`main`, SHA-256 object format).
+  `rooms.py` builds on `build_interior_context()` from `interior.py` and writes the M4 world
+  into `build\starblock` (174,647 blocks, 138 chunks, exact envelope **305 × 71 × 141**,
+  20 vanilla states, no block entities). Features: bridge on deck 62 (red command zone, gold
+  captain's chair, helm console, glowing viewscreen, wing and aft stations, lights); ready
+  room (desk/terminal, bookshelves, viewport, couch) and conference/briefing room (10-chair
+  display table, wall display) on deck 58; transporter room (yellow-bordered cyan pad with
+  emitter posts, operator console), sickbay (3 biobeds with monitors, medical console,
+  cabinets) and sample crew quarters (2 bunks, desk, lockers, viewport) on deck 50; cargo bay
+  (crates, container, hazard border) on deck 10; two-level main engineering on decks 18/22
+  (3×3 glowing warp core spanning both decks, upper iron catwalk ring with glass railing,
+  lower console bank, doors on both levels); two-deck-high shuttlebay on decks 14/18 with
+  rough shuttlecraft mockup, marked landing pad, hazard wall band and ceiling lights, reached
+  by a new deck-14 branch corridor from the trunk corridor. All 60,245 protected M2 exterior
+  blocks unchanged, all M3 corridors and both shafts/stops intact. Verified: **80/80** unit
+  tests (12 world + 9 M1 + 14 M2 + 13 M3 + 32 M4 rooms), **1,819/1,819** RCON block assertions
+  via `tools\verify_m4.py` with no server-log block/palette errors, and 10 `renders\m4-*.png`
+  review renders inspected. The `--m3` world still passes the historical
+  `tools\verify_m3.py` gate 1,188/1,188. Design/verification record: `docs\m4-rooms.md`.
+  Next milestone: **M5 turbolift datapack logic**.
+- **Earlier 2026-12-30 — M3 complete: decks, corridors & turbolift shafts.** Repo at
   `D:\Projects\Blockterprise`, remote `https://github.com/hudsonhelm/Blockterprise` (`main`,
   SHA-256 object format). `interior.py` starts from the untouched M2 shell (`exterior.py`)
   and M1 parts map and writes the M3 world into `build\starblock` (172,962 blocks, 138
@@ -128,8 +162,7 @@ Blockterprise/
   no blocks placed outside the M2 volume. Verified: **48/48** unit tests (12 world + 9 M1 +
   14 M2 + 13 M3 interior), **1,188/1,188** RCON block assertions via `tools\verify_m3.py`
   with no server-log block/palette errors, and 6 `renders\m3-*.png` review renders inspected.
-  Design/verification record: `docs\m3-interior.md`. Next milestone: **M4 signature rooms**
-  on the deck grid, then **M5 turbolift datapack logic**.
+  Design/verification record: `docs\m3-interior.md`.
 - **Earlier 2026-12-30 — M2 complete: exterior shell.** `exterior.py` built on the untouched
   M1 geometry (`ship.py`, exposing `build_silhouette_parts()` for per-block part labels) and
   wrote the M2 world into `build\starblock` (288,081 blocks, 138 chunks, exact confirmed

@@ -341,10 +341,20 @@ def _build_shaft(world: World, shaft: Shaft, protected: set[tuple[int, int, int]
                 world.set_block(x, f, z, STOP_MARKER)
 
 
-def build_interior(
+def build_interior_context(
     params: SilhouetteParams | None = None, *, name: str = "Starblock"
-) -> World:
-    """Build the M3 world: M2 exterior shell + deck shells, corridors, shafts."""
+) -> tuple[
+    World,
+    set[tuple[int, int, int]],
+    dict[int, frozenset[tuple[int, int]]],
+    dict[int, tuple[frozenset[tuple[int, int]], frozenset[tuple[int, int, int]]]],
+]:
+    """Build the M3 world and return it with the M3 layout context.
+
+    Returns ``(world, protected, footprints, corridors)`` so later passes
+    (M4 rooms) can reuse the M2 surface protection set, deck footprints and
+    corridor layout without rebuilding or re-deriving them.
+    """
     p = params or DEFAULT
     world = build_exterior(p, name=name)
     m2_blocks = dict(world.blocks)
@@ -382,6 +392,16 @@ def build_interior(
     for shaft in SHAFTS:
         _build_shaft(world, shaft, protected)
 
+    return world, protected, footprints, corridors
+
+
+def build_interior(
+    params: SilhouetteParams | None = None, *, name: str = "Starblock"
+) -> World:
+    """Build the M3 world: M2 exterior shell + deck shells, corridors, shafts."""
+    world, _protected, _footprints, _corridors = build_interior_context(
+        params, name=name
+    )
     return world
 
 
@@ -404,6 +424,7 @@ __all__ = [
     "STOP_MARKER",
     "Shaft",
     "build_interior",
+    "build_interior_context",
     "compute_corridors",
     "compute_deck_footprints",
     "compute_protected",

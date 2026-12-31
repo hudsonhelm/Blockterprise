@@ -141,8 +141,11 @@ Each section (`Y`, `block_states`, `biomes`):
 ```powershell
 $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 
-# generate the M3 Enterprise-A interior world -> build/starblock (default)
+# generate the M4 Enterprise-A world with rooms -> build/starblock (default)
 & $py -m enterprise_a.starblock
+
+# historical M3 interior world (verify_m3.py target)
+& $py -m enterprise_a.starblock --m3
 
 # exterior-only M2 world (for the historical verify_m2.py gate/renders)
 & $py -m enterprise_a.starblock --m2
@@ -153,16 +156,22 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 # generate the M0 spike world -> build/spike
 & $py -m enterprise_a.spike
 
-# unit tests (48 tests: 12 Anvil/world + 9 M1 silhouette + 14 M2 exterior + 13 M3 interior)
+# unit tests (80 tests: 12 Anvil/world + 9 M1 silhouette + 14 M2 exterior + 13 M3 interior + 32 M4 rooms)
 & $py -m pytest generator/tests
 
-# M3 headless-server validation: starts the server on build/starblock, 1,188 RCON
+# M4 headless-server validation: starts the server on build/starblock, 1,819 RCON
 # block assertions + server-log parse-error scan, stops it cleanly (reads the
 # RCON password from the ignored tools/server/server.properties; never prints it)
+& $py tools/verify_m4.py
+
+# historical M3 validation (1,188 assertions) needs an M3 world: regenerate with
+# `--m3` first; then re-run default generation to return to M4
+& $py -m enterprise_a.starblock --m3
 & $py tools/verify_m3.py
+& $py -m enterprise_a.starblock
 
 # M2 headless-server validation (70 assertions) needs an M2 world: regenerate with
-# `--m2` first; then re-run default generation to return to M3
+# `--m2` first; then re-run default generation to return to M4
 & $py -m enterprise_a.starblock --m2
 & $py tools/verify_m2.py
 & $py -m enterprise_a.starblock
@@ -184,6 +193,10 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py tools/render.py build/starblock renders/m3-corridor-deck50.png --pos 22 52.6 0 --target 79 52.3 0 --fov 72 --width 800 --height 500 --spp 96
 & $py tools/render.py build/starblock renders/m3-trunk-door-deck22.png --pos 24 24.6 -0.5 --target 18 24.0 -0.5 --fov 70 --width 800 --height 500 --spp 64
 
+# M4 room review views (full list in docs/m4-rooms.md)
+& $py tools/render.py build/starblock renders/m4-bridge.png --pos 83.5 64.6 4.5 --target 88.0 64.0 0.3 --fov 76 --width 800 --height 500 --spp 64
+& $py tools/render.py build/starblock renders/m4-shuttlebay.png --pos -38.2 16.6 2.3 --target -46 17.2 0 --fov 88 --width 800 --height 500 --spp 64
+
 # M1 standard review views on an M1 world -> renders/m1-{side,top,front}.png
 & $py tools/render.py build/starblock renders/m1-side.png --view side --bbox -152,0,-70,152,71,70 --spp 16 --width 960 --height 420
 & $py tools/render.py build/starblock renders/m1-top.png --view top --bbox -152,0,-70,152,71,70 --spp 16 --width 960 --height 480
@@ -195,5 +208,5 @@ For manual server sessions, run
 from `tools/server` while iterating, then connect RCON to `127.0.0.1:25575`. With no players
 online chunks are not loaded, so a manual RCON session needs
 `forceload add -160 -80 160 80` before `execute if block ...` checks (and
-`forceload remove -160 -80 160 80` afterwards); `tools/verify_m3.py` (and the historical
-`verify_m2.py` / `verify_m1.py`) does this automatically.
+`forceload remove -160 -80 160 80` afterwards); `tools/verify_m4.py` (and the historical
+`verify_m3.py` / `verify_m2.py` / `verify_m1.py`) does this automatically.
