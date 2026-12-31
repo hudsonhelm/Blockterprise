@@ -15,7 +15,14 @@ from enterprise_a.datapack import (
     write_turbolift_datapack,
 )
 from enterprise_a.exterior import AIR
-from enterprise_a.interior import SHAFTS
+from enterprise_a.interior import (
+    BRIDGE_FLOOR,
+    DECK_LEVELS,
+    SHAFTS,
+    deck_label,
+    deck_number,
+    deck_short_label,
+)
 from enterprise_a.rooms import build_rooms_context
 from enterprise_a.turbolift import (
     BUTTON_NORTH_OFF,
@@ -23,6 +30,7 @@ from enterprise_a.turbolift import (
     BUTTON_QUERY_ON,
     CAR_FLOOR,
     CAR_LIGHT,
+    DOOR_OPEN_QUERY,
     DOOR_STATES,
     M5_STATES,
     STOPS,
@@ -70,6 +78,27 @@ def test_stop_table_is_shared_and_contiguous():
         assert stop.floor in stop.shaft.stops
 
 
+def test_deck_labels_are_sequential_from_bottom_and_bridge_is_named():
+    assert len(DECK_LEVELS) == 16
+    assert [deck_number(f) for f in DECK_LEVELS] == list(range(1, 17))
+    assert [deck_label(f) for f in DECK_LEVELS] == [
+        *(f"Deck {n}" for n in range(1, 16)),
+        "Bridge",
+    ]
+    assert [deck_short_label(f) for f in DECK_LEVELS] == [
+        *(str(n) for n in range(1, 16)),
+        "BR",
+    ]
+    assert DECK_LEVELS[0] == 2 and DECK_LEVELS[-1] == BRIDGE_FLOOR == 62
+    assert deck_label(2) == "Deck 1"
+    assert deck_label(58) == "Deck 15"
+    assert deck_label(62) == "Bridge"
+    for stop in STOPS:
+        assert stop.label == f"{stop.shaft_name} {deck_label(stop.floor)}"
+    with pytest.raises(ValueError):
+        deck_label(3)
+
+
 def test_layout_buttons_are_valid_supported_and_expected(ctx):
     world = ctx["m4_world"]
     protected = ctx["protected"]
@@ -96,7 +125,7 @@ def test_layout_buttons_are_valid_supported_and_expected(ctx):
                 stop.shaft.z0,
             )
         elif stop.floor == 62:
-            # Deck 62 alcove uses the threshold cell because the side cell
+            # Bridge alcove uses the threshold cell because the side cell
             # has no supporting wall block.
             assert call.cell == (stop.shaft.threshold_x, stop.floor + 2, stop.shaft.z0)
         else:
@@ -140,6 +169,12 @@ def test_world_m5_geometry_buttons_doors_floors_lights(ctx):
             assert world.get_block(*cell) == state
             assert cell not in protected
         assert set(door_states.values()) == DOOR_STATES
+        open_door_states = dict(stop.door_states(open=True))
+        assert set(open_door_states) == set(door_states)
+        assert all("open=true" in state for state in open_door_states.values())
+        assert stop.door_check_cell in open_door_states
+        assert stop.open_door_check_state == open_door_states[stop.door_check_cell]
+        assert DOOR_OPEN_QUERY == "minecraft:iron_door[open=true]"
 
         # Wall buttons: exterior call button and in-car selector button.
         call = layout.call[stop.id]
@@ -198,7 +233,7 @@ def test_palette_protected_and_changed_cells(ctx):
     } <= allowed
 
     stats = block_stats(world)
-    assert stats["blocks"] == 1_027_980
+    assert stats["blocks"] == 1_068_075
     assert len(stats["by_state"]) == 46
     assert set(M5_STATES) <= set(stats["by_state"])
     for state in M5_STATES:
@@ -318,22 +353,22 @@ def test_datapack_derived_from_stop_table(ctx):
         assert f"execute at @s run tp @s {sx} {sy} {sz} ~ ~" in go
         assert f"scoreboard players set @s tl_cd {COOLDOWN_TICKS}" in go
         assert f"scoreboard players set @s tl_stop {sid}" in go
-        assert f"Deck {stop.floor} - {stop.shaft_name.capitalize()}" in go
+        assert f"{deck_label(stop.floor)} - {stop.shaft_name.capitalize()}" in go
 
         travel = files[f"{ns}travel/{sid}.mcfunction"]
         assert "tl_cd matches 1.. run function turbolift:deny_cooldown" in travel
         assert f"tl_cd matches 0 run function turbolift:go/{sid}" in travel
 
         close = files[f"{ns}close/{sid}.mcfunction"]
-        for (x, y, z), state in stop.door_states():
+        for (x, y, z), state in stop.door_states(open=False):
             assert f"setblock {x} {y} {z} {state}" in close
         assert f"scoreboard players set $door_{sid} tl_timer 0" in close
 
         open_fn = files[f"{ns}open/{sid}.mcfunction"]
-        for z in (stop.shaft.z0, stop.shaft.z0 + 1):
-            assert f"setblock {stop.shaft.door_wall_x} {stop.floor + 1} {z} minecraft:air" in open_fn
-            assert f"setblock {stop.shaft.door_wall_x} {stop.floor + 2} {z} minecraft:air" in open_fn
-            assert "kill @e[type=minecraft:item,distance=..1.2]" in open_fn
+        for (x, y, z), state in stop.door_states(open=True):
+            assert f"setblock {x} {y} {z} {state}" in open_fn
+        assert "minecraft:air" not in open_fn
+        assert "kill @e[type=minecraft:item" not in open_fn
         assert f"scoreboard players set $door_{sid} tl_timer {DOOR_TIMER_TICKS}" in open_fn
         assert f"tag=tl_stop_{sid}" in open_fn
         assert f"run function turbolift:indicator/{sid}" in open_fn
@@ -341,7 +376,8 @@ def test_datapack_derived_from_stop_table(ctx):
         indicator = files[f"{ns}indicator/{sid}.mcfunction"]
         assert "summon minecraft:text_display" in indicator
         assert f'Tags:["tl_indicator","tl_stop_{sid}"]' in indicator
-        assert f'text:{{text:"DECK {stop.floor}",color:"aqua"}}' in indicator
+        expected_indicator = deck_label(stop.floor).upper()
+        assert f'text:{{text:"{expected_indicator}",color:"aqua"}}' in indicator
 
         call_button = files[f"{ns}call_button/{sid}.mcfunction"]
         assert f"scoreboard players set $call_{sid} tl_latch 1" in call_button
@@ -356,7 +392,7 @@ def test_datapack_derived_from_stop_table(ctx):
         call_fn = files[f"{ns}call/{sid}.mcfunction"]
         assert f"function turbolift:open/{sid}" in call_fn
         assert f"x={bx + 0.5:.1f},y={by + 0.5:.1f},z={bz + 0.5:.1f}" in call_fn
-        assert f"Deck {stop.floor}" in call_fn
+        assert deck_label(stop.floor) in call_fn
 
         selector = layout.selector[sid]
         cx, cy, cz = stop.car_center
@@ -366,12 +402,12 @@ def test_datapack_derived_from_stop_table(ctx):
         assert f"run function turbolift:menu/{sid}" in selector_fn
 
         menu = files[f"{ns}menu/{sid}.mcfunction"]
-        assert f"Turbolift - {stop.shaft_name.capitalize()} shaft (Deck {stop.floor})" in menu
+        assert f"Turbolift - {stop.shaft_name.capitalize()} shaft ({deck_label(stop.floor)})" in menu
         for dest in STOPS_BY_SHAFT[stop.shaft_name]:
             if dest.id == stop.id:
                 continue
             assert f"click_event:{{action:\"run_command\",command:\"/trigger tl_select set {dest.id}\"}}" in menu
-            assert f"[ Deck {dest.floor} ]" in menu
+            assert f"[ {deck_label(dest.floor)} ]" in menu
         other = [
             other_stop
             for other_stop in STOPS
@@ -381,6 +417,8 @@ def test_datapack_derived_from_stop_table(ctx):
             assert f"/trigger tl_select set {other_stop.id}\"" not in menu
         if stop.floor == TRANSFER_DECK:
             assert "Transfer: exit here and cross the" in menu
+            assert f"{deck_label(TRANSFER_DECK)} corridor" in menu
+            assert deck_label(TRANSFER_DECK) == "Deck 13"
         else:
             assert "Transfer: exit here" not in menu
 
@@ -404,7 +442,7 @@ def test_datapack_derived_from_stop_table(ctx):
         dx, dy, dz = stop.door_check_cell
         cx, cy, cz = stop.car_center
         assert f"execute if score $door_{stop.id} tl_timer matches 1.." in tick_doors
-        assert f"execute if score $door_{stop.id} tl_timer matches 0 if block {dx} {dy} {dz} minecraft:air" in tick_doors
+        assert f"execute if score $door_{stop.id} tl_timer matches 0 if block {dx} {dy} {dz} {DOOR_OPEN_QUERY}" in tick_doors
         assert f"x={cx:.1f},y={cy:.1f},z={cz:.1f}" in tick_doors
         assert f"run function turbolift:close/{stop.id}" in tick_doors
 

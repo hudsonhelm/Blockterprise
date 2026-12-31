@@ -27,6 +27,7 @@ from .exterior import (
     SEA,
     WHITE,
 )
+from .anvil import MIN_Y
 from .interior import (
     CORRIDOR_FLOOR,
     DECK_FLOOR,
@@ -37,6 +38,7 @@ from .interior import (
     STOP_MARKER,
     build_interior_context,
     build_shafts,
+    deck_short_label,
 )
 from .ship import DEFAULT, SilhouetteParams, X_MAX, X_MIN, Z_MAX, Z_MIN
 from .world import World
@@ -602,6 +604,9 @@ _GLYPHS = {
     "7": ("111", "001", "010"),
     "8": ("111", "111", "111"),
     "9": ("111", "101", "111"),
+    # Compact bridge mark ("BR") replacing the old raw floor number 62.
+    "B": ("111", "110", "111"),
+    "R": ("111", "110", "101"),
 }
 
 
@@ -1591,11 +1596,11 @@ def build_floor_numbers(
     footprints: dict[int, frozenset[tuple[int, int]]],
     corridors: dict[int, tuple[frozenset[tuple[int, int]], frozenset[tuple[int, int, int]]]],
 ) -> dict[tuple[str, int], list[tuple[int, int, int]]]:
-    """Paint 3x3 floor-number glyphs near every turbolift stop (19 entrances)."""
+    """Paint 3x3 deck-label glyphs near every turbolift stop (19 entrances)."""
     placed: dict[tuple[str, int], list[tuple[int, int, int]]] = {}
     for shaft in SHAFTS:
         for f in shaft.stops:
-            text = str(f)
+            text = deck_short_label(f)
             if f == 62:
                 offsets = _glyph_offsets(text)
                 width = floor_number_width(text)
@@ -1694,9 +1699,13 @@ def build_nacelle_interiors(
 # ---------------------------------------------------------------------------
 # Ground layer underneath the ship
 # ---------------------------------------------------------------------------
-TERRAIN_MARGIN = 100  # blocks of land beyond the ship footprint in every direction
-TERRAIN_X = (X_MIN - TERRAIN_MARGIN, X_MAX + TERRAIN_MARGIN)
-TERRAIN_Z = (Z_MIN - TERRAIN_MARGIN, Z_MAX + TERRAIN_MARGIN)
+# The full world's land area is a 20,000 x 20,000 block world border centred on
+# the ship (x/z -10000..+10000).  Chunks beyond the prebuilt region are generated
+# by the vanilla flat generator with the same Y -24..-20 layers; the prebuilt
+# patch is rounded out to full 16x16 chunks so it joins generated chunks with no
+# holes or seams (and stays >= TERRAIN_MARGIN beyond the ship footprint).
+TERRAIN_SIZE = 20_000
+TERRAIN_MARGIN = 100  # minimum blocks of land beyond the ship footprint
 TERRAIN_TOP_Y = -20
 TERRAIN_LAYERS = (
     (0, GRASS),
@@ -1707,8 +1716,49 @@ TERRAIN_LAYERS = (
 )
 
 
+def _floor_chunk(value: int) -> int:
+    return (value // 16) * 16
+
+
+def _ceil_chunk(value: int) -> int:
+    return ((value + 15) // 16) * 16
+
+
+TERRAIN_X = (
+    _floor_chunk(X_MIN - TERRAIN_MARGIN),
+    _ceil_chunk(X_MAX + TERRAIN_MARGIN) - 1,
+)
+TERRAIN_Z = (
+    _floor_chunk(Z_MIN - TERRAIN_MARGIN),
+    _ceil_chunk(Z_MAX + TERRAIN_MARGIN) - 1,
+)
+
+
+def _build_flat_generator_layers() -> tuple[tuple[str, int], ...]:
+    """Bottom-up vanilla flat-generator layers matching TERRAIN_LAYERS."""
+    by_y = {
+        TERRAIN_TOP_Y + dy: state.split("[", 1)[0]
+        for dy, state in TERRAIN_LAYERS
+    }
+    bottom_y = min(by_y)
+    layers: list[tuple[str, int]] = []
+    air_height = bottom_y - MIN_Y
+    if air_height > 0:
+        layers.append(("minecraft:air", air_height))
+    for y in range(bottom_y, max(by_y) + 1):
+        block = by_y[y]
+        if layers and layers[-1][0] == block:
+            layers[-1] = (block, layers[-1][1] + 1)
+        else:
+            layers.append((block, 1))
+    return tuple(layers)
+
+
+TERRAIN_FLAT_LAYERS = _build_flat_generator_layers()
+
+
 def build_terrain(world: World) -> None:
-    """Add a wide flat grass/dirt/stone platform 100 blocks beyond the ship footprint."""
+    """Add the chunk-aligned prebuilt terrain patch around the ship."""
     for x in range(TERRAIN_X[0], TERRAIN_X[1] + 1):
         for z in range(TERRAIN_Z[0], TERRAIN_Z[1] + 1):
             for dy, state in TERRAIN_LAYERS:
@@ -1743,6 +1793,10 @@ def build_rooms_context(
     build_floor_numbers(world, protected, footprints, corridors)
     build_nacelle_interiors(world, protected)
     build_terrain(world)
+    # Generated chunks beyond the prebuilt region continue the same terrain
+    # layers and the world border caps the full land area at 20,000 x 20,000.
+    world.world_gen_layers = list(TERRAIN_FLAT_LAYERS)
+    world.world_border = (0.0, 0.0, float(TERRAIN_SIZE))
     return world, protected, footprints, corridors
 
 
@@ -1773,6 +1827,13 @@ __all__ = [
     "ROOMS",
     "ROOMS_PALETTE",
     "RoomSpec",
+    "TERRAIN_FLAT_LAYERS",
+    "TERRAIN_LAYERS",
+    "TERRAIN_MARGIN",
+    "TERRAIN_SIZE",
+    "TERRAIN_TOP_Y",
+    "TERRAIN_X",
+    "TERRAIN_Z",
     "TRANSPORTER_CENTER",
     "TRANSPORTER_EMITTERS",
     "TRANSPORTER_PADS",

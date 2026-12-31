@@ -19,11 +19,12 @@ import json
 import shutil
 from pathlib import Path
 
-from .interior import SHAFTS
+from .interior import SHAFTS, deck_label
 from .rooms import build_rooms_context
 from .turbolift import (
     BUTTON_QUERY_OFF,
     BUTTON_QUERY_ON,
+    DOOR_OPEN_QUERY,
     DOOR_STATES,
     STOPS,
     STOPS_BY_ID,
@@ -270,26 +271,19 @@ def generate_turbolift_datapack(
                 f"scoreboard players set @s tl_stop {stop.id}",
                 "execute if entity @s[type=minecraft:player] run title @s actionbar "
                 + _actionbar(
-                    f"Deck {stop.floor} - {_shaft_title(stop.shaft_name)}"
+                    f"{deck_label(stop.floor)} - {_shaft_title(stop.shaft_name)}"
                 ),
             ),
         )
 
     # --- doors / buttons / calls / selector menus ----------------------------
     for stop in STOPS:
-        open_lines: list[str] = []
-        for z in (stop.shaft.z0, stop.shaft.z0 + 1):
-            lower_y = stop.floor + 1
-            upper_y = stop.floor + 2
-            open_lines.extend(
-                [
-                    f"setblock {stop.shaft.door_wall_x} {lower_y} {z} minecraft:air",
-                    f"setblock {stop.shaft.door_wall_x} {upper_y} {z} minecraft:air",
-                    f"execute positioned {_num(stop.shaft.door_wall_x + 0.5)} "
-                    f"{_num(lower_y + 0.5)} {_num(z + 0.5)} "
-                    "run kill @e[type=minecraft:item,distance=..1.2]",
-                ]
-            )
+        # Open the real iron-door blocks in place (open=true) instead of
+        # replacing them with air, so the destination door is never destroyed.
+        open_lines = [
+            f"setblock {x} {y} {z} {state}"
+            for (x, y, z), state in stop.door_states(open=True)
+        ]
         open_lines.extend(
             [
                 f"scoreboard players set $door_{stop.id} tl_timer {DOOR_TIMER_TICKS}",
@@ -302,7 +296,7 @@ def generate_turbolift_datapack(
 
         close_lines = [
             f"setblock {x} {y} {z} {state}"
-            for (x, y, z), state in stop.door_states()
+            for (x, y, z), state in stop.door_states(open=False)
         ]
         close_lines.append(f"scoreboard players set $door_{stop.id} tl_timer 0")
         put(f"close/{stop.id}.mcfunction", _func(*close_lines))
@@ -316,7 +310,7 @@ def generate_turbolift_datapack(
                 "execute as @a["
                 f"x={_num(bx + 0.5)},y={_num(by + 0.5)},z={_num(bz + 0.5)},"
                 f"distance=..{_num(CALL_MESSAGE_RADIUS)}] run title @s actionbar "
-                + _actionbar(f"Turbolift doors open - Deck {stop.floor}"),
+                + _actionbar(f"Turbolift doors open - {deck_label(stop.floor)}"),
             ),
         )
         put(
@@ -351,7 +345,7 @@ def generate_turbolift_datapack(
             "execute if entity @s[type=minecraft:player] run tellraw @s "
             + _snbt_text(
                 f"Turbolift - {_shaft_title(stop.shaft_name)} shaft "
-                f"(Deck {stop.floor})",
+                f"({deck_label(stop.floor)})",
                 color="gold",
                 bold=True,
             ),
@@ -364,7 +358,7 @@ def generate_turbolift_datapack(
             menu_lines.append(
                 "execute if entity @s[type=minecraft:player] run tellraw @s "
                 + _snbt_text(
-                    f"[ Deck {dest.floor} ]",
+                    f"[ {deck_label(dest.floor)} ]",
                     color="aqua",
                     underlined=True,
                     click_command=f"/trigger tl_select set {dest.id}",
@@ -375,7 +369,7 @@ def generate_turbolift_datapack(
                 "execute if entity @s[type=minecraft:player] run tellraw @s "
                 + _snbt_text(
                     "Transfer: exit here and cross the "
-                    f"deck {TRANSFER_DECK} corridor to the other shaft.",
+                    f"{deck_label(TRANSFER_DECK)} corridor to the other shaft.",
                     color="yellow",
                 )
             )
@@ -388,7 +382,7 @@ def generate_turbolift_datapack(
                 f"summon minecraft:text_display {_num(ix)} {_num(iy)} {_num(iz)} "
                 "{"
                 f'Tags:["tl_indicator","tl_stop_{stop.id}"],'
-                f'text:{{text:"DECK {stop.floor}",color:"aqua"}},'
+                f'text:{{text:"{deck_label(stop.floor).upper()}",color:"aqua"}},'
                 'billboard:"center"'
                 "}"
             ),
@@ -457,7 +451,7 @@ def generate_turbolift_datapack(
                 f"execute if score $door_{stop.id} tl_timer matches 1.. "
                 f"run scoreboard players remove $door_{stop.id} tl_timer 1",
                 f"execute if score $door_{stop.id} tl_timer matches 0 "
-                f"if block {dx} {dy} {dz} minecraft:air "
+                f"if block {dx} {dy} {dz} {DOOR_OPEN_QUERY} "
                 "unless entity @a["
                 f"x={_num(cx)},y={_num(cy)},z={_num(cz)},"
                 f"distance=..{_num(CAR_OCCUPANCY_RADIUS)}] "

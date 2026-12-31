@@ -42,10 +42,11 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   2–50) and `X 81..82` (saucer/bridge, stops floors 42–62), both `Z = -1..0`. All exposed M2
   surface blocks and decorative glass/glow blocks are protected and never altered. Details:
   [`docs/m3-interior.md`](docs/m3-interior.md).
-- **Signature rooms (implemented in M4):** bridge (deck 62), ready room and conference room
-  (deck 58), transporter room, sickbay and sample crew quarters (deck 50), cargo bay (deck 10),
-  main engineering (decks 18 + 22 around a warp core) and the two-deck-high shuttlebay
-  (decks 14 + 18, reached by a deck-14 branch corridor from the trunk corridor). Rectangular
+- **Signature rooms (implemented in M4):** bridge (floor Y=62 = Bridge), ready room and
+  conference room (floor Y=58 = Deck 15), transporter room, sickbay and sample crew quarters
+  (floor Y=50 = Deck 13), cargo bay (floor Y=10 = Deck 3), main engineering (floors Y=18 + 22
+  = Decks 5 + 6 around a warp core) and the two-deck-high shuttlebay (floors Y=14 + 18 =
+  Decks 4 + 5, reached by a Deck 4 branch corridor from the trunk corridor). Rectangular
   rooms use 1-block perimeter walls, 2×2 doorways with yellow jambs/thresholds and lit lintels,
   and a 3-clear-block interior; all are lit and walkable. Details and anchors:
   [`docs/m4-rooms.md`](docs/m4-rooms.md).
@@ -56,11 +57,13 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   livery exclusion box was removed with the livery lettering), corridor side walls/end caps,
   dense flush `pearlescent_froglight` lighting (light >= 8 on reachable cells), enlarged
   engineering, circular six-pad transporter, shuttlebay extended to the exterior hatch,
-  temporary stairs between all adjacent deck pairs, 3x3 floor-number glyphs at all 19 stops
-  (white-backed; wall signs read from corridors), hollow lit teleport-only nacelle interiors
-  (Y 59..62 clear, ceiling lamps at Y 63), heightened/open dome bridge ceiling, and a
-  grass/dirt/stone terrain platform at Y = -20..-24, expanded post-review to 100 blocks past
-  the ship footprint in every direction (`X -252..252`, `Z -170..170`, `TERRAIN_MARGIN = 100`).
+  temporary stairs between all adjacent deck pairs, 3x3 deck-label glyphs at all 19 stops
+  (white-backed; wall signs read from corridors; sequential `1`..`15` and `BR` for the
+  bridge since the M5 follow-up), hollow lit teleport-only nacelle interiors
+  (Y 59..62, ceiling lamps at Y 63), heightened/open dome bridge ceiling, and a
+  grass/dirt/stone terrain platform at Y = -20..-24, expanded in the M5 follow-up to a
+  **20,000 x 20,000** land area via flat generator layers + world border (chunk-aligned
+  prebuilt patch `X -256..255`, `Z -176..175`; `TERRAIN_SIZE = 20_000`).
   The `NCC-1701-A` livery lettering was removed at the user's request so the saucer underside
   and both nacelle flanks blend into continuous hull plating. M4.1 historical stats: 1,027,798
   blocks (166,773 ship + 861,025 terrain), 704 chunks, 41 vanilla states; exact ship envelope
@@ -71,7 +74,7 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   teleports the player into an aligned sealed car at the destination, preserving facing, with
   call buttons, doors and a deck indicator. It is intentionally a teleport illusion, not
   physical travel through the shaft. M5 adds static iron car floors (except protected
-  white M2 keel skin at trunk deck 2), closed 2x2 full-state `iron_door` pairs, flush
+  white M2 keel skin at trunk floor 2 / Deck 1), closed 2x2 full-state `iron_door` pairs, flush
   `pearlescent_froglight` car lights, south-facing exterior call buttons, north-facing
   in-car selector buttons, and `text_display` deck indicators at all 19 stops. Datapack
   flow/geometry lives in `generator/src/enterprise_a/datapack.py` and
@@ -79,9 +82,14 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   from the shared `interior.SHAFTS` / `turbolift.STOPS` table (no hand-written stop
   coordinates). The canonical generated copy is checked in at `datapacks/turbolift/` and
   packaged into `build/starblock/datapacks/turbolift` by the default `starblock` build.
-  Call buttons open the stop's doors; the selector opens a clickable same-shaft `tellraw`
-  menu; deck 50 is the corridor transfer between trunk stop 13 and saucer stop 16; travel
-  has a 20-tick cooldown and 80-tick auto-close doors; join/relog resets scores. The user
+  Decks are labelled sequentially from **Deck 1** at the bottom (floor Y=2) through
+  **Deck 15** (floor Y=58), with the top deck **Bridge** (floor Y=62); helper functions
+  `deck_number`/`deck_label`/`deck_short_label` live in `interior.py`. Opening moves the
+  real iron door blocks to `open=true` (never `air`/item drops); closing restores
+  `open=false`. Call buttons open the stop's doors; the selector opens a clickable
+  same-shaft `tellraw` menu; **Deck 13** (physical floor 50) is the corridor transfer
+  between trunk stop 13 and saucer stop 16; travel has a 20-tick cooldown and 80-tick
+  auto-close doors; join/relog resets scores. The user
   intends to **add stops in new locations and relocate some existing stops in a later
   iteration**; moving them requires updating the shared table plus `verify_m3.py`/
   `verify_m4.py`/`verify_m5.py` probes and generator tests, then importing a new save.
@@ -128,7 +136,7 @@ Blockterprise/
 ## Toolchain and commands (M5, verified 2026-12-31)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 102 tests).
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 104 tests).
 - Ship generator: `& $py -m enterprise_a.starblock` writes the M5 default world (M4.1 rooms
   + static turbolift cars + packaged `turbolift` datapack) into git-ignored `build\starblock`
   (overwrites); `--m4` writes M4.1 without M5/datapack; `--m3` writes the M3 interior world
@@ -148,11 +156,12 @@ Blockterprise/
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
 - Server validation: `& $py tools\verify_m5.py` starts the server on the M5 default
   `build\starblock` and runs 2,659 RCON checks (datapack enabled/booted, all 19 static cars/
-  buttons/doors/indicators, every same-shaft pair, all cross-shaft pairs via deck 50,
+  buttons/doors/indicators, every same-shaft pair, all cross-shaft pairs via floor 50 / Deck 13,
   cooldown/join/relog, physical button latches, auto-close, cleanup) plus block/palette and
   datapack/function/command log scans, then stops the server cleanly. `& $py tools\verify_m4.py`
-  still runs 2,191 RCON geometry/room assertions against the M5 default world (inherited M3
-  air probes at intentional M5 cells are updated to the exact M5 blocks). The shared log scan
+  runs 2,236 RCON geometry/room/terrain assertions against the M5 default world (inherited M3
+  air probes at intentional M5 cells are updated to exact M5 blocks; added border/far-terrain
+  probes confirm the 20,000 x 20,000 flat-generated land). The shared log scan
   in `tools\verify_m3.py` ignores only the known `oshi...Win32Exception ... 0x00000057 (87)`
   line. `tools\verify_m3.py` is the historical M3 gate (1,190 assertions) and requires an
   M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate the default M5
@@ -168,13 +177,31 @@ Blockterprise/
   `--bbox -152,0,-70,152,71,70` and optional `--roll <degrees>` (the camera helper fits
   screen/projected extents and adds depth radius so near geometry is not clipped). Interior
   views use explicit `--pos X Y Z --target X Y Z --fov`; eye height is ~1.6 blocks above the
-  floor slab top (e.g. `Y = 52.6` on deck 50).
+  floor slab top (e.g. `Y = 52.6` on floor 50 / Deck 13).
 - Format, camera-convention and gotcha details: [`docs/version-notes.md`](docs/version-notes.md).
 - Never commit RCON passwords, world saves, server jars or `tools/` runtime downloads.
 
 ## Current status
 
-- **2026-12-31 — M5 complete: vanilla turbolift datapack (Option A).** Default
+- **2026-12-31 — M5 follow-up complete: sequential deck labels, destination-door fix,
+  20,000 x 20,000 land.** Default `build\starblock` now has **1,068,075 blocks** (166,955
+  ship + 901,120 chunk-aligned prebuilt terrain), 704 chunks, **46 vanilla states**, 204
+  datapack files, ship envelope **305 x 71 x 141**, prebuilt world bbox
+  `x[-256..255], y[-24..70], z[-176..175]`; flat generator layers + overworld
+  `world_border.dat` give a 20,000 x 20,000 land area (`X/Z -10000..10000`, generated on
+  demand). Decks are now **Deck 1**..**Deck 15** + **Bridge** across indicators, menus,
+  actionbars and 3x3 floor glyphs (`1`..`15`, `BR`); physical floor 50 is **Deck 13**.
+  Opening a turbolift sets real `iron_door[open=true]` states instead of replacing doors
+  with air/killing items, so destination doors are preserved and auto-close restores
+  `open=false`; `tick_doors` tests `iron_door[open=true]`. Verified: **104/104** unit tests
+  (14 Anvil/world + 9 M1 + 15 M2 + 13 M3 + 38 M4/M4.1 rooms + 4 log-filter + 11 M5
+  turbolift), **2,659/2,659** `verify_m5.py` RCON checks, **2,236/2,236** `verify_m4.py`
+  RCON checks (including world border and generated far terrain), historical
+  `verify_m3.py` 1,190/1,190, `verify_m2.py` 72/72, `verify_m1.py` 25/25, all with no
+  block/palette/datapack/function/command log errors. Current follow-up build not yet
+  imported into saves; existing saves preserved. Next milestone remains **M6 packaging
+  and handoff**.
+- **Earlier 2026-12-31 — M5 complete: vanilla turbolift datapack (Option A).** Default
   `build\starblock` now contains the M5 static cars and packaged `datapacks/turbolift`
   datapack: **1,027,980 blocks** (166,955 ship + 861,025 terrain), 704 chunks, 4 regions,
   **46 vanilla states** (5 new M5 states over M4.1's 41), **204 datapack files** (pack

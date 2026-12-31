@@ -7,29 +7,35 @@ mods.
 
 ## Status
 
-**M5 complete (2026-12-31) — vanilla turbolift datapack (Option A).** The default
-Enterprise-A world in `build/starblock` now includes static lift cars at all 19 stops and
-the generated `datapacks/turbolift` datapack, and has been regenerated and verified:
+**M5 follow-up complete (2026-12-31) — sequential deck names, door fix, 20,000 × 20,000
+land.** The default Enterprise-A world in `build/starblock` includes static lift cars at all
+19 stops and the generated `datapacks/turbolift` datapack, updated and verified:
 
 - **Ship envelope (unchanged):** 1 block = 1 m; bow +X, stern −X, centreline Z = 0, keel
   Y = 0; exactly **305 × 71 × 141** blocks (`x[-152..152]`, `y[0..70]`, `z[-70..70]`).
-  The default world also has a flat **terrain platform** reaching 100 blocks past the
-  ship footprint in every direction (grass at Y = −20, dirt at Y −21..−23, stone at Y −24,
-  `X -252..252`, `Z -170..170`), so the whole-world bbox is
-  `x[-252..252], y[-24..70], z[-170..170]` = **505 × 95 × 341**; filter `y >= 0` for
+  The default world has a flat grass/dirt/stone terrain platform (grass at Y = −20, dirt
+  at Y −21..−23, stone at Y −24) inside a **20,000 × 20,000** world border centred on the
+  ship (`x/z −10000..+10000`). The near-ship terrain is prebuilt as a chunk-aligned patch
+  `X -256..255`, `Z -176..175` (901,120 blocks); the vanilla flat generator fills the rest
+  on demand with the same layers. The prebuilt world bbox is
+  `x[-256..255], y[-24..70], z[-176..175]` = **512 × 95 × 352**; filter `y >= 0` for
   ship-only checks. See [`docs/coordinates.md`](docs/coordinates.md).
-- **World size:** **1,027,980** blocks (166,955 ship blocks + 861,025 terrain blocks), 704
-  chunks, **46 vanilla states** (41 from M4.1 + 4 closed iron-door states + south-facing
-  call button), no block entities, no mods, no rotated block displays. Partial vanilla
-  blocks (slabs, stairs, trapdoors, carpets, buttons) are used for interior furniture, hull
-  smoothing and turbolift controls.
+- **World size:** **1,068,075** prebuilt blocks (166,955 ship blocks + 901,120 terrain
+  blocks), 704 chunks, **46 vanilla states** (41 from M4.1 + 4 closed iron-door states +
+  south-facing call button), no block entities, no mods, no rotated block displays. Partial
+  vanilla blocks (slabs, stairs, trapdoors, carpets, buttons) are used for interior
+  furniture, hull smoothing and turbolift controls.
 - **M5 turbolift (Option A):** teleport into an aligned sealed static car at the selected
-  destination, preserving facing, with no animated travel through the shaft. Every stop
-  has a solid `iron_block` car floor (protected white M2 keel skin kept at trunk deck 2),
-  closed 2×2 full-state `iron_door` pair, flush `pearlescent_froglight` car light,
-  south-facing corridor **call button**, north-facing in-car **selector button** and one
-  stationary `text_display` **deck indicator** (`DECK N`, aqua). The selector opens a
-  clickable `tellraw` menu for same-shaft decks; **deck 50** is the corridor transfer
+  destination, preserving facing, with no animated travel through the shaft. Decks are
+  numbered **Deck 1** at the bottom (floor Y=2) through **Deck 15** (floor Y=58), with the
+  top deck (floor Y=62) labelled **Bridge**; physical floor 50 is **Deck 13**. Every stop
+  has a solid `iron_block` car floor (protected white M2 keel skin kept at trunk deck 1),
+  a 2×2 full-state `iron_door` pair, flush `pearlescent_froglight` car light, south-facing
+  corridor **call button**, north-facing in-car **selector button** and one stationary
+  `text_display` **deck indicator** (`DECK 1`..`DECK 15` or `BRIDGE`, aqua). Opening moves
+  the real doors to `open=true`; closing restores `open=false`, so the destination door is
+  never destroyed. Floor glyphs show `1`..`15` and `BR`. The selector opens a clickable
+  `tellraw` menu for same-shaft decks; **Deck 13 (floor 50)** is the corridor transfer
   between the trunk (stop 13) and saucer (stop 16) shafts. Travel sets a 20-tick cooldown,
   resets on join/relog, doors auto-close after 80 ticks (waiting while a player is within
   2.3 blocks of the car), and the generator emits all 204 datapack files (pack format 129)
@@ -37,14 +43,15 @@ the generated `datapacks/turbolift` datapack, and has been regenerated and verif
   coordinates in `.mcfunction` files. Only 205 cells changed relative to M4.1; no protected
   M2 block changed. Details, usage and limitations:
   [`docs/m5-turbolift.md`](docs/m5-turbolift.md).
-- **Verification:** **102/102** unit tests pass (13 Anvil/world + 9 M1 + 15 M2 + 13 M3 +
-  38 M4/M4.1 rooms + 4 shared log-filter + 10 M5 turbolift); **2,659/2,659** M5 RCON
+- **Verification:** **104/104** unit tests pass (14 Anvil/world + 9 M1 + 15 M2 + 13 M3 +
+  38 M4/M4.1 rooms + 4 shared log-filter + 11 M5 turbolift); **2,659/2,659** M5 RCON
   functional checks pass via `tools/verify_m5.py` (all 19 stops, every same-shaft pair,
-  both directions of all 78 cross-shaft pairs via deck 50, buttons, auto-close, cooldown,
-  join/relog resets, datapack enabled, server-log scan); **2,191/2,191** M4.1 checks pass
-  on the M5 default world via `tools/verify_m4.py`. The historical gates pass on their own
-  worlds: `tools/verify_m3.py` 1,190/1,190, `tools/verify_m2.py` 72/72,
-  `tools/verify_m1.py` 25/25.
+  both directions of all 78 cross-shaft pairs via Deck 13, open-state doors, buttons,
+  auto-close, cooldown, join/relog resets, datapack enabled, server-log scan);
+  **2,236/2,236** M4.1/terrain checks pass on the M5 default world via
+  `tools/verify_m4.py` (including world border 20,000 and generated far-terrain probes).
+  The historical gates pass on their own worlds: `tools/verify_m3.py` 1,190/1,190,
+  `tools/verify_m2.py` 72/72, `tools/verify_m1.py` 25/25.
 - **Render review:** historical `renders/m4-*.png` (rooms, bridge/dome/floor numbers,
   corridors, stairs, shuttlebay, taller nacelle interior, updated exterior without livery,
   torpedo/full-platform terrain) plus `m4-compare-*.png` and `m4-hull-smoothing-*.png`.
@@ -74,12 +81,13 @@ the generated `datapacks/turbolift` datapack, and has been regenerated and verif
 - **Next:** M6 — final packaging and handoff (final save name/import decision, README/how-to-play,
   package, optional gallery).
 
-World name **Starblock** is locked; the M5 deliverable is in `build/starblock` with the
-datapack at `build/starblock/datapacks/turbolift` and its checked-in source at
-`datapacks/turbolift`. The current M5 build has **not** been copied into
-`%APPDATA%\.minecraft\saves`; the previously imported M4.1 save `Starblock 12-31.1` is
-preserved. `tools\import_world.ps1` refuses to replace an existing save unless `-Force` is
-passed, and with `-Force` it first backs the old save up into `backups\` as a `.zip`.
+World name **Starblock** is locked; the current deliverable is in `build/starblock` with
+the datapack at `build/starblock/datapacks/turbolift` and its checked-in source at
+`datapacks/turbolift`. The current follow-up build has **not** been copied into
+`%APPDATA%\.minecraft\saves`; existing saves (including `Starblock 12-31.1` and
+`Starblock 12-31.2`) are preserved. `tools\import_world.ps1` refuses to replace an existing
+save unless `-Force` is passed, and with `-Force` it first backs the old save up into
+`backups\` as a `.zip`.
 
 ## Layout
 
@@ -113,15 +121,16 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py -m enterprise_a.starblock --m2
 & $py -m enterprise_a.starblock --m1
 
-# run the unit tests (102 tests)
+# run the unit tests (104 tests)
 & $py -m pytest generator/tests
 
 # M5 headless-server validation of build/starblock (2,659 RCON checks: datapack load,
-# all stops, every same/cross-shaft pair, buttons/doors/cooldown/relog, server-log scan;
+# all stops, every same/cross-shaft pair, buttons/open-state doors/cooldown/relog,
 # starts the local 26.4.1 server and stops it cleanly)
 & $py tools/verify_m5.py
 
-# M4.1 geometry/room gate on the M5 default world (2,191 RCON block assertions)
+# M4.1 geometry/room gate on the M5 default world (2,236 RCON block assertions,
+# including the 20,000 x 20,000 world border and generated far-terrain probes)
 & $py tools/verify_m4.py
 
 # historical M3 gate: needs an M3 world, then re-run the default build
@@ -136,9 +145,10 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py tools/verify_m1.py
 & $py -m enterprise_a.starblock
 
-# future save import (not done for M5 yet): backs up an existing target, then
-# copies build/starblock into %APPDATA%\.minecraft\saves\Starblock 12-31.1
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\import_world.ps1
+# future save import (not done for this follow-up yet): backs up an existing target,
+# then copies build/starblock into %APPDATA%\.minecraft\saves\<Name>; pick a fresh name
+# unless you intentionally pass -Force
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\import_world.ps1 -Name "Starblock 12-31.3"
 
 # exterior review render (use the ship bbox; terrain sits below Y=0)
 & $py tools/render.py build/starblock renders/m4-exterior-side.png --view side --bbox -152,0,-70,152,71,70 --spp 64 --width 1200 --height 520

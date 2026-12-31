@@ -17,7 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .exterior import AIR, LIT
-from .interior import SHAFTS, Shaft
+from .interior import SHAFTS, Shaft, deck_label
 from .rooms import BUTTON_WALL, IRON_BLOCK, build_rooms_context
 from .ship import SilhouetteParams
 from .world import World
@@ -39,10 +39,10 @@ def button_state(facing: str, *, powered: bool = False) -> str:
     return f"minecraft:oak_button[face=wall,facing={facing},powered={power}]"
 
 
-def door_state(half: str, hinge: str) -> str:
+def door_state(half: str, hinge: str, *, open: bool = False) -> str:
     return (
         f"minecraft:iron_door[facing={DOOR_FACING},half={half},"
-        f"hinge={hinge},open=false,powered=false]"
+        f"hinge={hinge},open={'true' if open else 'false'},powered=false]"
     )
 
 
@@ -53,6 +53,9 @@ DOOR_STATES = frozenset(
         for hinge in ("left", "right")
     }
 )
+# Runtime check used by tick_doors: keep the real door block and only test its
+# open state (a newly pressed button can temporarily set powered=true too).
+DOOR_OPEN_QUERY = "minecraft:iron_door[open=true]"
 # The south-facing call-button state is new in M5; selector buttons reuse the
 # existing north-facing M4 wall-button state.
 M5_STATES = DOOR_STATES | {BUTTON_SOUTH_OFF}
@@ -72,7 +75,7 @@ class Stop:
 
     @property
     def label(self) -> str:
-        return f"{self.shaft.name} deck {self.floor}"
+        return f"{self.shaft.name} {deck_label(self.floor)}"
 
     @property
     def car_center(self) -> tuple[float, float, float]:
@@ -108,7 +111,9 @@ class Stop:
             for dy in (1, 2, 3)
         )
 
-    def door_states(self) -> tuple[tuple[tuple[int, int, int], str], ...]:
+    def door_states(
+        self, *, open: bool = False
+    ) -> tuple[tuple[tuple[int, int, int], str], ...]:
         states: list[tuple[tuple[int, int, int], str]] = []
         for z in (self.shaft.z0, self.shaft.z0 + 1):
             hinge = "left" if z == self.shaft.z0 else "right"
@@ -116,10 +121,17 @@ class Stop:
                 states.append(
                     (
                         (self.shaft.door_wall_x, self.floor + dy, z),
-                        door_state(half, hinge),
+                        door_state(half, hinge, open=open),
                     )
                 )
         return tuple(states)
+
+    @property
+    def open_door_check_state(self) -> str:
+        for cell, state in self.door_states(open=True):
+            if cell == self.door_check_cell:
+                return state
+        raise AssertionError(f"no lower open door state for {self.label}")
 
     @property
     def door_cells(self) -> tuple[tuple[int, int, int], ...]:
@@ -356,6 +368,7 @@ __all__ = [
     "CAR_FLOOR",
     "CAR_LIGHT",
     "DOOR_FACING",
+    "DOOR_OPEN_QUERY",
     "DOOR_STATES",
     "M5_STATES",
     "STOPS",

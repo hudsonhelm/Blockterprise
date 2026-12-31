@@ -128,7 +128,16 @@ _GLYPHS = {
     "7": ("111", "001", "010"),
     "8": ("111", "111", "111"),
     "9": ("111", "101", "111"),
+    "B": ("111", "110", "111"),
+    "R": ("111", "110", "101"),
 }
+
+DECK_LEVELS = tuple(range(2, 63, 4))
+BRIDGE_FLOOR = DECK_LEVELS[-1]
+
+
+def deck_short_label(floor: int) -> str:
+    return "BR" if floor == BRIDGE_FLOOR else str(DECK_LEVELS.index(floor) + 1)
 
 
 def _glyph_offsets(text: str) -> list[tuple[int, int]]:
@@ -156,14 +165,14 @@ def _floor_number_cells(text: str, start: int, f: int, z: int) -> list[tuple[int
 
 
 # Actual wall-plane placement (z, start_x) chosen by the generator for the
-# 18 turbolift-stop wall numbers; bridge deck 62 is painted on the floor.
+# 18 turbolift-stop sequential deck marks (1..15); the bridge floor mark is BR.
 TRUNK_NUMBERS = {
     2: (-2, 19),
     6: (1, 20),
-    10: (-2, 25),
+    10: (1, 19),
     14: (1, 21),
-    18: (-2, 25),
-    22: (-2, 25),
+    18: (-2, 20),
+    22: (-2, 20),
     26: (1, 19),
     30: (1, 19),
     34: (1, 19),
@@ -243,8 +252,11 @@ def build_checks() -> list[Check]:
     def add(label: str, x: int, y: int, z: int, block: str, negate: bool = False) -> None:
         checks.append((label, x, y, z, block, negate))
 
-    # --- Ground layer under the ship (M4.1) --------------------------------
-    for x, z in ((0, 0), (252, 170), (-252, -170), (252, -170), (-252, 170)):
+    # --- Ground layer under the ship (M4.1; 20,000 x 20,000 world) ---------
+    # The prebuilt patch is chunk-aligned X -256..255, Z -176..175 and uses the
+    # same Y -24..-20 layers as the flat generator that fills the rest of the
+    # 20,000-block world border (-10000..+10000 on both axes).
+    for x, z in ((0, 0), (255, 175), (-256, -176), (255, -176), (-256, 175)):
         add(f"terrain grass ({x},{z})", x, -20, z, GRASS)
         add(f"terrain dirt -21 ({x},{z})", x, -21, z, DIRT)
         add(f"terrain dirt -22 ({x},{z})", x, -22, z, DIRT)
@@ -252,10 +264,22 @@ def build_checks() -> list[Check]:
         add(f"terrain stone -24 ({x},{z})", x, -24, z, STONE)
         add(f"terrain air above ({x},{z})", x, -19, z, AIR)
         add(f"terrain air below ({x},{z})", x, -25, z, AIR)
-    add("terrain edge outside +X", 253, -20, 0, AIR)
-    add("terrain edge outside -X", -253, -20, 0, AIR)
-    add("terrain edge outside +Z", 0, -20, 171, AIR)
-    add("terrain edge outside -Z", 0, -20, -171, AIR)
+    # Adjacent generated chunks join the prebuilt patch with no seams/holes.
+    for x, z in ((256, 0), (-257, 0), (0, 176), (0, -177)):
+        add(f"terrain seam grass ({x},{z})", x, -20, z, GRASS)
+        add(f"terrain seam dirt ({x},{z})", x, -21, z, DIRT)
+        add(f"terrain seam stone ({x},{z})", x, -24, z, STONE)
+        add(f"terrain seam air above ({x},{z})", x, -19, z, AIR)
+        add(f"terrain seam air below ({x},{z})", x, -25, z, AIR)
+    # Far terrain inside the border is produced on demand by the flat generator.
+    for x, z in ((9990, 9990), (-9990, -9990), (9990, -9990), (-9990, 9990)):
+        add(f"far terrain grass ({x},{z})", x, -20, z, GRASS)
+        add(f"far terrain dirt -21 ({x},{z})", x, -21, z, DIRT)
+        add(f"far terrain dirt -22 ({x},{z})", x, -22, z, DIRT)
+        add(f"far terrain dirt -23 ({x},{z})", x, -23, z, DIRT)
+        add(f"far terrain stone -24 ({x},{z})", x, -24, z, STONE)
+        add(f"far terrain air above ({x},{z})", x, -19, z, AIR)
+        add(f"far terrain air below ({x},{z})", x, -25, z, AIR)
 
     # --- Refined exterior details (M4.1 items 1, 6, 9, 10) ------------------
     # Torpedo launcher housing at the forward base of the dorsal neck: a
@@ -827,23 +851,23 @@ def build_checks() -> list[Check]:
         for x in (x0 + 1, x0 + 2):
             add(f"stair {f_low}->{f_high} slab hole x={x}", x, f_high, z, AIR)
 
-    # --- 3x3 floor numbers at all 19 turbolift stops ------------------------
+    # --- 3x3 sequential deck marks at all 19 turbolift stops ----------------
     for f in range(2, 51, 4):
         z, start = TRUNK_NUMBERS[f]
-        cells = _floor_number_cells(str(f), start, f, z)
+        cells = _floor_number_cells(deck_short_label(f), start, f, z)
         for idx in sorted({0, len(cells) // 2, len(cells) - 1}):
-            add(f"floor number trunk {f} cell {idx}", *cells[idx], K)
+            add(f"deck mark trunk {f} cell {idx}", *cells[idx], K)
     for f in (42, 46, 50, 54, 58):
         z, start = SAUCER_NUMBERS[f]
-        cells = _floor_number_cells(str(f), start, f, z)
+        cells = _floor_number_cells(deck_short_label(f), start, f, z)
         for idx in sorted({0, len(cells) // 2, len(cells) - 1}):
-            add(f"floor number saucer {f} cell {idx}", *cells[idx], K)
+            add(f"deck mark saucer {f} cell {idx}", *cells[idx], K)
     bridge_cells = [
         (75 + col, 62, 4 - row)
-        for col, row in _glyph_offsets("62")
+        for col, row in _glyph_offsets("BR")
     ]
     for idx in sorted({0, len(bridge_cells) // 2, len(bridge_cells) - 1}):
-        add(f"floor number bridge 62 cell {idx}", *bridge_cells[idx], K)
+        add(f"deck mark bridge BR cell {idx}", *bridge_cells[idx], K)
 
     # --- Hollow lit nacelle interiors (teleport-only) -----------------------
     for x, y, z in (
@@ -930,29 +954,44 @@ def main() -> int:
     try:
         conn = wait_for_rcon(proc, port, password)
         try:
-            # Vanilla caps force-loaded chunks at 256 per dimension: the old
-            # 21x11 ship window is 231 chunks, so add the terrain probe chunks
-            # individually rather than one 26x16 box.
+            border_response = conn.command("worldborder get")
+            border_ok = "20000" in border_response.replace(",", "")
+            # Vanilla caps force-loaded chunks at 256 per dimension: the
+            # 21x11 ship window is 231 chunks; add the terrain probes (prebuilt
+            # corners, generated seams, far border corners) individually.
             forceload_ranges = (
                 (-160, -80, 160, 80),
-                (252, 170, 252, 170),
-                (-252, -170, -252, -170),
-                (252, -170, 252, -170),
-                (-252, 170, -252, 170),
-                (253, 0, 253, 0),
-                (-253, 0, -253, 0),
-                (0, 171, 0, 171),
-                (0, -171, 0, -171),
+                (255, 175, 255, 175),
+                (-256, -176, -256, -176),
+                (255, -176, 255, -176),
+                (-256, 175, -256, 175),
+                (256, 0, 256, 0),
+                (-257, 0, -257, 0),
+                (0, 176, 0, 176),
+                (0, -177, 0, -177),
+                (9990, 9990, 9990, 9990),
+                (-9990, -9990, -9990, -9990),
+                (9990, -9990, 9990, -9990),
+                (-9990, 9990, -9990, 9990),
             )
             for x0, z0, x1, z1 in forceload_ranges:
                 conn.command(f"forceload add {x0} {z0} {x1} {z1}")
             waited = 0.0
-            while waited < 60.0:
+            while waited < 120.0:
                 probe = conn.command("execute if block 0 0 0 minecraft:gray_concrete")
-                if "not loaded" not in probe:
+                far_probe = conn.command(
+                    "execute if block 9990 -20 9990 minecraft:grass_block"
+                )
+                if "not loaded" not in probe and "test passed" in far_probe:
                     break
                 time.sleep(1.0)
                 waited += 1.0
+            if border_ok:
+                passed += 1
+            else:
+                failures.append(
+                    f"world border expected 20000 blocks wide: {border_response!r}"
+                )
             for label, x, y, z, block, negate in CHECKS:
                 if negate:
                     response = conn.command(f"execute unless block {x} {y} {z} {block}")
@@ -993,7 +1032,7 @@ def main() -> int:
     if bad_lines:
         failures.append("server log reported block/palette problems: " + " | ".join(bad_lines[:5]))
 
-    print(f"RCON block assertions: {passed}/{len(CHECKS)} passed")
+    print(f"RCON block assertions: {passed}/{len(CHECKS) + 1} passed")
     if failures:
         for failure in failures[:40]:
             print(f"FAIL: {failure}")

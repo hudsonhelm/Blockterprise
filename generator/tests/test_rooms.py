@@ -32,6 +32,7 @@ from enterprise_a.interior import (
     STOP_MARKER,
     compute_protected,
     corridor_wall_cells,
+    deck_short_label,
 )
 from enterprise_a.rooms import (
     BLUE_CONCRETE,
@@ -53,8 +54,10 @@ from enterprise_a.rooms import (
     ROOMS,
     ROOMS_PALETTE,
     SHUTTLEBAY_EXTENSION_X0,
+    TERRAIN_FLAT_LAYERS,
     TERRAIN_LAYERS,
     TERRAIN_MARGIN,
+    TERRAIN_SIZE,
     TERRAIN_TOP_Y,
     TERRAIN_X,
     TERRAIN_Z,
@@ -223,8 +226,11 @@ def test_terrain_layer_below_keel(ctx):
     x0, x1 = TERRAIN_X
     z0, z1 = TERRAIN_Z
     assert TERRAIN_MARGIN == 100
-    assert (x0, x1) == (X_MIN - 100, X_MAX + 100)
-    assert (z0, z1) == (Z_MIN - 100, Z_MAX + 100)
+    assert TERRAIN_SIZE == 20_000
+    assert x0 <= X_MIN - TERRAIN_MARGIN and x1 >= X_MAX + TERRAIN_MARGIN
+    assert z0 <= Z_MIN - TERRAIN_MARGIN and z1 >= Z_MAX + TERRAIN_MARGIN
+    # The prebuilt patch is chunk-aligned so generated flat chunks join it cleanly.
+    assert (x0 % 16, x1 % 16, z0 % 16, z1 % 16) == (0, 15, 0, 15)
     assert len(terrain) == (x1 - x0 + 1) * (z1 - z0 + 1) * len(TERRAIN_LAYERS)
     for x in (x0, 0, x1):
         for z in (z0, 0, z1):
@@ -235,6 +241,17 @@ def test_terrain_layer_below_keel(ctx):
             assert world.get_block(x, -24, z) == "minecraft:stone"
             assert world.get_block(x, -25, z) == AIR
             assert world.get_block(x, -19, z) == AIR
+
+    # Generated chunks beyond the patch use the same bottom-up flat layers,
+    # and the full land area is capped by a 20,000 x 20,000 world border.
+    assert world.world_gen_layers == list(TERRAIN_FLAT_LAYERS)
+    assert TERRAIN_FLAT_LAYERS == (
+        ("minecraft:air", 40),
+        ("minecraft:stone", 1),
+        ("minecraft:dirt", 3),
+        ("minecraft:grass_block", 1),
+    )
+    assert world.world_border == (0.0, 0.0, 20_000.0)
 
 
 def test_m2_exterior_protected_blocks_unchanged(ctx):
@@ -1019,7 +1036,7 @@ def test_floor_numbers_at_all_nineteen_stops(ctx):
     found = 0
     for shaft in SHAFTS:
         for f in shaft.stops:
-            text = str(f)
+            text = deck_short_label(f)
             offsets = _glyph_offsets(text)
             width = floor_number_width(text)
             if f == 62:

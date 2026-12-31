@@ -23,6 +23,7 @@ world/
 ├─ level.dat                                      gzipped NBT {Data:{...}}
 ├─ data/minecraft/world_gen_settings.dat          gzipped NBT
 ├─ data/minecraft/game_rules.dat                  gzipped NBT (58 namespaced rules)
+├─ dimensions/minecraft/overworld/data/minecraft/world_border.dat   (optional; M4/M5 terrain)
 └─ dimensions/minecraft/overworld/region/r.X.Z.mca
 ```
 
@@ -33,8 +34,18 @@ world/
   `WasModded:0b`, `DataVersion: 5141`, `allowCommands`, `DataPacks`.
 - `world_gen_settings.dat`: `{data:{bonus_chest:0b, seed:Long, generate_structures:0b,
   dimensions:{...}}, DataVersion: 5141}`. Overworld is a flat generator with
-  `layers: []` → **void world** with biome `minecraft:plains`. Nether/end are stock noise/end
-  generators and are unused.
+  `layers: []` → **void world** with biome `minecraft:plains` for M1–M3 worlds. The default
+  M4/M5 world writes matching flat terrain layers instead (bottom-up
+  `[air 40, stone 1, dirt 3, grass_block 1]`, i.e. Y -24 stone, -23..-21 dirt, -20 grass),
+  so newly generated chunks outside the prebuilt patch continue the terrain seamlessly.
+  Nether/end are stock noise/end generators and are unused.
+- `dimensions/minecraft/overworld/data/minecraft/world_border.dat` (written when
+  `World.world_border` is set): gzipped NBT
+  `{data:{center_x:0.0, center_z:0.0, damage_per_block:0.2, warning_time:300, size:20000.0,
+  safe_zone:5.0, warning_blocks:5, lerp_target:20000.0, lerp_time:0L}, DataVersion:5141}`.
+  This persists the overworld border; `level.dat` does not carry the border. Verified with
+  the 26.4.1 server (`worldborder get` = 20000) and generated far-terrain probes at all four
+  corners inside the border. Keep M1/M2/M3 worlds border-free by leaving `world_border` unset.
 - `game_rules.dat`: `{data:{ "minecraft:<rule>": value, ... }}`. The generator starts from the
   server-generated template `generator/src/enterprise_a/templates/game_rules.dat` (gzipped!)
   and overrides `spawn_mobs`, `spawn_monsters`, `spawn_phantoms`, `spawn_patrols`,
@@ -122,13 +133,17 @@ Each section (`Y`, `block_states`, `biomes`):
   light_blue/cyan/yellow concrete, `smooth_quartz`, `smooth_quartz_slab`,
   `smooth_stone_slab`, `quartz_stairs`, `dark_oak_slab`, `dark_oak_trapdoor`, `blue_carpet`,
   `oak_button`, `iron_block`, `gold_block`, `bookshelf`, `grass_block[snowy=false]`, `dirt`
-  and `stone` all load and render in the server and Chunky (41 states in the default world).
+  and `stone` all load and render in the server and Chunky (41 states before M5). M5 adds
+  `iron_door` (4 closed states) and the south-facing call-button state, for **46 states** in
+  the current default world.
   **M3** adds `minecraft:yellow_concrete` (stop frames, thresholds, saucer shaft bottom); it
   loads and renders in both the server and Chunky with no palette errors. Note that server
   validation saves empty force-loaded chunks back into the region files (the render helper
   then lists ~1700 chunks instead of a fresh write: 138 for the ship-only `--m1`/`--m2`/
-  `--m3` worlds, 704 for the default world with the expanded terrain platform) — regenerate
-  `build/starblock` before packaging or counting chunks.
+  `--m3` worlds, 704 for the default world's chunk-aligned prebuilt terrain patch) — regenerate
+  `build/starblock` before packaging or counting chunks. Server validation of the 20,000 x
+  20,000 terrain also creates a few far generated chunks in the reused test world; the fresh
+  build writes only the 704 prebuilt chunks and relies on flat generation for the rest.
 - **M3/M4.1 interior render notes:** use explicit `--pos X Y Z --target X Y Z --fov` with
   the camera in the clear layer (`Y = floor + 1.6`, e.g. `52.6` on deck 50) and in the
   corridor rows `Z = -1..0` (aim at `Z = -0.5` or `2.5` for centred corridor views; cameras
@@ -137,9 +152,10 @@ Each section (`Y`, `block_states`, `biomes`):
   cell; 128 spp at 800x500 is the M4.1 review standard (a frame takes ~30 s). `--fov`
   behaves like horizontal FOV: wall floor-number signs sit ~1.9 blocks across the 2-wide
   corridor and need `--fov 136` aimed at the sign centre (`start + 3.5` in X, wall `Z = 1`
-  or `-2`, eye `floor + 2.6`), otherwise the 7-block glyph is cropped. The bridge floor
-  number (`62` panel at `X 75..81, Z 2..4, Y 62`) is best seen from `(78.5, 65.8, 7.2)`
-  toward `(78.5, 62.2, 3.5)`. Do not post-brighten renders; fix world lighting instead.
+  or `-2`, eye `floor + 2.6`), otherwise the glyph is cropped. Since the M5 follow-up the
+  signs show sequential deck labels `1`..`15`, and the bridge floor panel shows `BR` at
+  `X 75..80, Z 2..4, Y 62` (best seen from `(78.5, 65.8, 7.2)` toward `(78.5, 62.2, 3.5)`).
+  Do not post-brighten renders; fix world lighting instead.
   Server validation after rendering is required only if the world folder is reused; renders
   do not modify the world.
 - First render into a fresh scene directory logs a benign
@@ -155,10 +171,13 @@ Each section (`Y`, `block_states`, `biomes`):
   timers. A 5-tick boot delay after `load` lets force-loaded chunks load before old indicator
   entities are killed/respawned, preventing duplicate indicators across server restarts.
   Physical button blocks (`oak_button[powered=true/false]`) are watched in `tick_buttons` with
-  rising-edge latches; door opens clear both halves per column and kill nearby dropped door
-  items. The headless RCON gate uses a tagged armor stand plus real block-state changes because
-  no Node/mineflayer client bot is installed; the generated tellraw click command was parsed
-  on 26.4.1 and player-only paths are covered by function tests.
+  rising-edge latches; door opens set the real door blocks to full-state
+  `iron_door[...,open=true,powered=false]` in place (the older air-replacement/item-kill trick
+  was removed in the M5 follow-up, so destination doors are never destroyed), `close` restores
+  `open=false`, and `tick_doors` tests `iron_door[open=true]`. The headless RCON gate uses a
+  tagged armor stand plus real block-state changes because no Node/mineflayer client bot is
+  installed; the generated tellraw click command was parsed on 26.4.1 and player-only paths
+  are covered by function tests.
 
 ## Build / verify commands (from repo root)
 
@@ -186,17 +205,17 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 # generate the M0 spike world -> build/spike
 & $py -m enterprise_a.spike
 
-# unit tests (102 tests: 13 Anvil/world + 9 M1 silhouette + 15 M2 exterior + 13 M3 interior + 38 M4/M4.1 rooms + 4 log-filter + 10 M5 turbolift)
+# unit tests (104 tests: 14 Anvil/world + 9 M1 silhouette + 15 M2 exterior + 13 M3 interior + 38 M4/M4.1 rooms + 4 log-filter + 11 M5 turbolift)
 & $py -m pytest generator/tests
 
 # M5 headless-server validation: starts the server on build/starblock, 2,659 RCON
-# checks (datapack enabled/boot, all 19 stops, every same/cross-shaft pair via deck 50,
-# buttons/auto-close/cooldown/join-relog, server-log scans), stops it cleanly (reads the
+# checks (datapack enabled/boot, all 19 stops, every same/cross-shaft pair via Deck 13,
+# open-state doors, buttons/auto-close/cooldown/join-relog, server-log scans), stops it cleanly (reads the
 # RCON password from the ignored tools/server/server.properties; never prints it)
 & $py tools/verify_m5.py
 
-# M4.1 geometry/room headless-server validation on the M5 default world: 2,191 RCON
-# block assertions + server-log parse-error scan
+# M4.1 geometry/room/terrain headless-server validation on the M5 default world: 2,236 RCON
+# block assertions (including 20,000 world border + generated far terrain) + server-log scan
 & $py tools/verify_m4.py
 
 # historical M3 validation (1,190 assertions) needs an M3 world: regenerate with

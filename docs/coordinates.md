@@ -35,16 +35,21 @@ not the nacelle span:
 - the secondary hull spans `X = -74 .. +37`, diameter ~34, keel at `Y = 0`.
 
 These are model dimensions derived from the reference drawings (not claimed as canon).
-**M4.1 note:** the hull envelope below is unchanged (`x[-152..152]`, `y[0..70]`,
-`z[-70..70]`, **305 × 71 × 141**). The default M4.1 world also contains the flat terrain
-platform: grass top at `Y = -20`, dirt at `Y -21..-23`, stone at `Y = -24`, spanning
-`X -252..252`, `Z -170..170` — 100 blocks past the ship footprint on every side
-(`TERRAIN_MARGIN = 100`; 861,025 blocks; 172,205 columns x 5 layers). The **whole-world**
-bounding box is therefore `x[-252..252], y[-24..70], z[-170..170]` = **505 × 95 × 341**;
-filter `y >= 0` for ship-only checks. `--m1`/`--m2`/`--m3` worlds still have no terrain and
-stay at the ship bbox. Since M4.1, partial blocks (slabs, stairs, trapdoors, carpets,
-buttons; no block entities) are allowed for interior furniture and hull smoothing; concrete
-has no slab/stair form, so smooth quartz / smooth stone slabs match white / gray tones.
+**M5 follow-up note (2026-12-31):** the hull envelope below is unchanged (`x[-152..152]`,
+`y[0..70]`, `z[-70..70]`, **305 × 71 × 141**). The default world's flat terrain is grass top
+at `Y = -20`, dirt at `Y -21..-23`, stone at `Y = -24`, across a **20,000 × 20,000**
+world-bordered land area centred on the ship (`X/Z -10000..+10000`, `TERRAIN_SIZE = 20_000`;
+border written to `dimensions/minecraft/overworld/data/minecraft/world_border.dat`). The
+near-ship patch is prebuilt as full chunks `X -256..255`, `Z -176..175` (chunk-aligned,
+at least 100 blocks past the ship footprint every side; 901,120 blocks; 180,224 columns × 5
+layers), and the vanilla flat generator uses matching bottom-up layers
+`[air 40, stone 1, dirt 3, grass_block 1]` to fill the rest of the border area on demand.
+The **prebuilt world** bounding box is therefore
+`x[-256..255], y[-24..70], z[-176..175]` = **512 × 95 × 352**; filter `y >= 0` for
+ship-only checks. `--m1`/`--m2`/`--m3` worlds still have no terrain and stay at the ship
+bbox. Since M4.1, partial blocks (slabs, stairs, trapdoors, carpets, buttons; no block
+entities) are allowed for interior furniture and hull smoothing; concrete has no
+slab/stair form, so smooth quartz / smooth stone slabs match white / gray tones.
 
 ## Occupied extents by part (M1 geometry, as revised in M4.1)
 
@@ -66,7 +71,12 @@ and [`m2-exterior.md`](m2-exterior.md) for the M2 exterior shell built on top of
 ## Interior grid and turbolift shafts (M3)
 
 - **Deck grid:** 4 blocks floor-to-floor, with floor slabs at `Y = 2, 6, 10, ..., 62`
-  (16 decks; `Y = f` slab, `Y = f+1..f+3` clear, `Y = f+4` next slab / cap). Each deck
+  (16 decks; `Y = f` slab, `Y = f+1..f+3` clear, `Y = f+4` next slab / cap).
+  User-facing deck labels are sequential from the bottom: `Y=2` is **Deck 1**, `Y=6` is
+  **Deck 2**, …, `Y=58` is **Deck 15**, and `Y=62` is **Bridge** (physical floor 50 is
+  **Deck 13**). Helpers `deck_number`/`deck_label`/`deck_short_label` in `interior.py` are
+  the single source for all datapack labels and 3x3 floor glyphs (`1`..`15`, bridge `BR`).
+  Each deck
   footprint is the set of columns where the M2 solid spans `f..f+4` in the carvable parts
   (`saucer`, `hull`, `neck`, `bridge`) and the clear layers do not touch protected exterior
   skin or decorative glass/glow blocks. Nacelles and pylons stay solid.
@@ -83,11 +93,13 @@ and [`m2-exterior.md`](m2-exterior.md) for the M2 exterior shell built on top of
 | Trunk | `16..17` | `-1..0` | `X = 18` (+X) | 2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50 |
 | Saucer / bridge | `81..82` | `-1..0` | `X = 80` (−X) | 42, 46, 50, 54, 58, 62 |
 
-> **Stop layout note (2026-12-31):** these are the current M3/M4.1 stops. The user has chosen
-> **Option A** for M5 (teleport into an aligned sealed car at the selected destination) and
-> plans to add stops at new locations and relocate some existing stops in a later iteration.
-> M5 must therefore derive shaft carving, doorways, floor glyphs, call buttons and datapack
-> stop/target coordinates from a single stop/shaft table rather than hardcoding them.
+> **Stop layout note (2026-12-31):** these are the current M3/M4.1 physical-floor stops
+> (their user-facing deck names are sequential: floor 2 = Deck 1 … floor 58 = Deck 15,
+> floor 62 = Bridge; floor 50 = Deck 13). The user chose **Option A** for M5 (teleport into
+> an aligned sealed car at the selected destination) and plans to add stops at new
+> locations and relocate some existing stops in a later iteration. Shaft carving,
+> doorways, floor glyphs, call buttons and datapack stop/target coordinates are all
+> derived from the single stop/shaft table rather than hardcoded.
 
 - **Protected exterior set (M4.1):** all **59,249** M2 blocks with an air neighbour plus all
   blocks in decorative glass/glow states are never modified by the interior/rooms passes.

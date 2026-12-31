@@ -16,7 +16,12 @@ from enterprise_a.anvil import (
     split_state,
     unpack_bits,
 )
-from enterprise_a.world import World, build_level_dat, build_world_gen_settings
+from enterprise_a.world import (
+    World,
+    build_level_dat,
+    build_world_border,
+    build_world_gen_settings,
+)
 
 
 @pytest.mark.parametrize("bits", [1, 2, 4, 5, 9, 12])
@@ -119,3 +124,36 @@ def test_level_and_gen_roundtrip():
     ow = gen["data"]["dimensions"]["minecraft:overworld"]["generator"]
     assert str(ow["type"]) == "minecraft:flat"
     assert len(ow["settings"]["layers"]) == 0
+
+
+def test_flat_generator_layers_and_world_border_roundtrip(tmp_path):
+    layers = [
+        ("minecraft:air", 40),
+        ("minecraft:stone", 1),
+        ("minecraft:dirt", 3),
+        ("minecraft:grass_block", 1),
+    ]
+    gen = build_world_gen_settings(123, layers)
+    ow = gen["data"]["dimensions"]["minecraft:overworld"]["generator"]
+    encoded = [
+        (str(entry["block"]), int(entry["height"]))
+        for entry in ow["settings"]["layers"]
+    ]
+    assert encoded == layers
+
+    border = build_world_border(0.0, 0.0, 20_000.0)
+    assert int(border["DataVersion"]) == DATA_VERSION
+    assert float(border["data"]["center_x"]) == 0.0
+    assert float(border["data"]["center_z"]) == 0.0
+    assert float(border["data"]["size"]) == 20_000.0
+    assert float(border["data"]["lerp_target"]) == 20_000.0
+
+    w = World("terrain-unit", spawn=(0, MIN_Y + 2, 0))
+    w.world_gen_layers = layers
+    w.world_border = (0.0, 0.0, 20_000.0)
+    w.set_block(0, 64, 0, "minecraft:stone")
+    w.write(str(tmp_path / "terrain-unit"), overwrite=True)
+    saved_border = tmp_path / "terrain-unit" / "dimensions" / "minecraft" / "overworld" / "data" / "minecraft" / "world_border.dat"
+    assert saved_border.is_file()
+    parsed = nbtlib.load(str(saved_border))
+    assert float(parsed["data"]["size"]) == 20_000.0

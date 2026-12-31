@@ -100,6 +100,32 @@ CARVE_PARTS = frozenset({"saucer", "hull", "neck", "bridge"})
 DECK_LEVELS: tuple[int, ...] = tuple(range(2, 63, 4))  # 2, 6, ..., 62 (16 decks)
 DECK_SPACING = 4
 CLEAR_HEIGHT = 3
+BRIDGE_FLOOR = DECK_LEVELS[-1]
+
+
+def deck_number(floor: int) -> int:
+    """Return the sequential deck number (1 at the bottom) for a grid floor."""
+    if floor not in DECK_LEVELS:
+        raise ValueError(f"floor {floor} is not on the deck grid {DECK_LEVELS}")
+    return DECK_LEVELS.index(floor) + 1
+
+
+def deck_label(floor: int) -> str:
+    """User-facing label: ``Deck 1``..``Deck 15`` and ``Bridge`` for the top."""
+    if floor not in DECK_LEVELS:
+        raise ValueError(f"floor {floor} is not on the deck grid {DECK_LEVELS}")
+    if floor == BRIDGE_FLOOR:
+        return "Bridge"
+    return f"Deck {deck_number(floor)}"
+
+
+def deck_short_label(floor: int) -> str:
+    """Compact floor-mark text: sequential digits, ``BR`` for the bridge."""
+    if floor not in DECK_LEVELS:
+        raise ValueError(f"floor {floor} is not on the deck grid {DECK_LEVELS}")
+    if floor == BRIDGE_FLOOR:
+        return "BR"
+    return str(deck_number(floor))
 
 # The two corridors run along X in the two central rows Z = -1 and Z = 0.
 CORRIDOR_Z = (-1, 0)
@@ -462,6 +488,7 @@ def build_interior(
 
 __all__ = [
     "AIR",
+    "BRIDGE_FLOOR",
     "CARVE_PARTS",
     "CLEAR_HEIGHT",
     "CORRIDOR_FLOOR",
@@ -470,6 +497,9 @@ __all__ = [
     "DECK_FLOOR",
     "DECK_LEVELS",
     "DECK_SPACING",
+    "deck_label",
+    "deck_number",
+    "deck_short_label",
     "INTERIOR_PALETTE",
     "SHAFTS",
     "SHAFT_CAP",

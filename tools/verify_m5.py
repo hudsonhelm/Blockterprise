@@ -104,10 +104,18 @@ def bad_m5_log_lines(log_text: str) -> list[str]:
     return bad
 
 
-def door_state(half: str, hinge: str) -> str:
+DECK_LEVELS = tuple(range(2, 63, 4))
+BRIDGE_FLOOR = DECK_LEVELS[-1]
+
+
+def deck_label(floor: int) -> str:
+    return "Bridge" if floor == BRIDGE_FLOOR else f"Deck {DECK_LEVELS.index(floor) + 1}"
+
+
+def door_state(half: str, hinge: str, *, open: bool = False) -> str:
     return (
         "minecraft:iron_door[facing=east,"
-        f"half={half},hinge={hinge},open=false,powered=false]"
+        f"half={half},hinge={hinge},open={'true' if open else 'false'},powered=false]"
     )
 
 
@@ -145,12 +153,18 @@ class Stop:
             for z in (self.z0, self.z0 + 1)
         )
 
-    def door_states(self) -> tuple[tuple[tuple[int, int, int], str], ...]:
+    def door_states(
+        self, *, open: bool = False
+    ) -> tuple[tuple[tuple[int, int, int], str], ...]:
         result: list[tuple[tuple[int, int, int], str]] = []
         for z in (self.z0, self.z0 + 1):
             hinge = "left" if z == self.z0 else "right"
-            result.append(((self.door_x, self.floor + 1, z), door_state("lower", hinge)))
-            result.append(((self.door_x, self.floor + 2, z), door_state("upper", hinge)))
+            result.append(
+                ((self.door_x, self.floor + 1, z), door_state("lower", hinge, open=open))
+            )
+            result.append(
+                ((self.door_x, self.floor + 2, z), door_state("upper", hinge, open=open))
+            )
         return tuple(result)
 
     @property
@@ -342,8 +356,8 @@ class Runner:
         self.score(f"{label} tl_stop", PROBE, "tl_stop", stop.id)
 
     def assert_doors_open(self, stop: Stop) -> None:
-        for x, y, z in stop.door_cells:
-            self.air(f"stop {stop.id} door open ({x},{y},{z})", x, y, z)
+        for (x, y, z), state in stop.door_states(open=True):
+            self.block(f"stop {stop.id} door open ({x},{y},{z})", x, y, z, state)
 
     def assert_doors_closed(self, stop: Stop) -> None:
         for (x, y, z), state in stop.door_states():
@@ -604,7 +618,7 @@ def main() -> int:
                 )
                 runner.check(
                     f"indicator stop {stop.id} deck text",
-                    f'"DECK {stop.floor}"' in indicator_data
+                    f'"{deck_label(stop.floor).upper()}"' in indicator_data
                     and 'color: "aqua"' in indicator_data,
                     indicator_data[:300],
                 )
@@ -763,11 +777,12 @@ def main() -> int:
                         f"function turbolift:call_button/{SAUCER_TRANSFER.id}"
                     )
                     dx, dy, dz = SAUCER_TRANSFER.door_check_cell
-                    runner.air(
+                    runner.block(
                         f"cross trunk {origin.id}->saucer {dest.id} saucer call door",
                         dx,
                         dy,
                         dz,
+                        dict(SAUCER_TRANSFER.door_states(open=True))[(dx, dy, dz)],
                     )
                     # Walk through the cleared corridor and enter the car
                     # without changing facing; then cooldown has elapsed.
@@ -798,11 +813,12 @@ def main() -> int:
                         f"function turbolift:call_button/{TRUNK_TRANSFER.id}"
                     )
                     dx, dy, dz = TRUNK_TRANSFER.door_check_cell
-                    runner.air(
+                    runner.block(
                         f"cross saucer {origin.id}->trunk {dest.id} trunk call door",
                         dx,
                         dy,
                         dz,
+                        dict(TRUNK_TRANSFER.door_states(open=True))[(dx, dy, dz)],
                     )
                     conn.command(
                         f"tp {PROBE} {TRUNK_TRANSFER.spawn[0]} "
@@ -830,7 +846,13 @@ def main() -> int:
                         call_stop.door_x,
                         call_stop.floor + 1,
                         call_stop.z0,
-                        AIR,
+                        dict(call_stop.door_states(open=True))[
+                            (
+                                call_stop.door_x,
+                                call_stop.floor + 1,
+                                call_stop.z0,
+                            )
+                        ],
                     ),
                     timeout=2.0,
                     interval=0.1,
@@ -884,7 +906,13 @@ def main() -> int:
                         sel_stop.door_x,
                         sel_stop.floor + 1,
                         sel_stop.z0,
-                        AIR,
+                        dict(sel_stop.door_states(open=True))[
+                            (
+                                sel_stop.door_x,
+                                sel_stop.floor + 1,
+                                sel_stop.z0,
+                            )
+                        ],
                     ),
                     timeout=2.0,
                     interval=0.1,
@@ -922,7 +950,13 @@ def main() -> int:
                         bridge_stop.door_x,
                         bridge_stop.floor + 1,
                         bridge_stop.z0,
-                        AIR,
+                        dict(bridge_stop.door_states(open=True))[
+                            (
+                                bridge_stop.door_x,
+                                bridge_stop.floor + 1,
+                                bridge_stop.z0,
+                            )
+                        ],
                     ),
                     timeout=2.0,
                     interval=0.1,

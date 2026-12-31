@@ -2,6 +2,11 @@
 
 **Status:** complete 2026-12-30; **M4.1 review-fix pass complete 2026-12-31**. Unit
 tests, headless-server RCON assertions and all review renders pass on the final build.
+*Note:* the M5 follow-up (2026-12-31) supersedes the terrain dimensions and floor-number
+labels recorded below — current land is 20,000 × 20,000 (prebuilt patch `X -256..255`,
+`Z -176..175`), and floor glyphs show sequential `1`..`15` / bridge `BR`. See `README.md`,
+`docs/coordinates.md` and `docs/m5-turbolift.md` for current state; the M4.1 numbers here
+remain the historical M4.1 record.
 
 > **M4.1 update (2026-12-31) — current state and superseding record.** The sections below
 > from `M4 builds...` to `Known simplifications` are the **historical M4 record at commit
