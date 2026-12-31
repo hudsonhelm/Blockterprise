@@ -59,10 +59,13 @@ Each section (`Y`, `block_states`, `biomes`):
   "bottom"}}`. (Older pre-26.3 format used `Name`/`Properties`; not used here.)
 - `block_states.data` is omitted when the palette has one entry (whole section is that block).
   Otherwise each of 4096 block states is stored with
-  `bits = max(4, (len(palette) - 1).bit_length())` in **4-bit minimum** width. At 4 bits this
-  is a 256-long array; at 5 bits 320 longs, etc. Entries are packed **LSB-first** in a
-  continuous bitstream across signed 64-bit longs, and values **do** straddle long boundaries.
-  The final partial long is zero-padded. Index order is `y*256 + z*16 + x` within the section.
+  `bits = max(4, (len(palette) - 1).bit_length())` in **4-bit minimum** width. Values are
+  packed in fixed-width slots inside each signed 64-bit long: `64 // bits` values per long
+  (12 values at 5 bits), **LSB-first**, without straddling long boundaries; unused high bits
+  stay zero. At 4 bits this is 256 longs; at 5 bits it is 342 longs (11 long-padded entries
+  in the final slot beyond the 4096 states). The M4.1 server rejected our earlier continuous
+  bitstream with `Invalid length given for storage, got: 320 but expected: 342`.
+  Index order is `y*256 + z*16 + x` within the section.
 - `biomes` uses `palette: ["minecraft:plains"]` with no data (single biome).
 - Heightmaps: `WORLD_SURFACE`, `MOTION_BLOCKING`, `MOTION_BLOCKING_NO_LEAVES`, `OCEAN_FLOOR`;
   each is 37 longs holding 256 values of 9 bits, **7 values per long, low-first**, top bit of
@@ -113,23 +116,30 @@ Each section (`Y`, `block_states`, `biomes`):
   roll; `--view bottom --roll 90` lays the ship horizontally with +X to the right so the
   saucer-underside registry reads upright. `--view front` is unchanged: it is the view from
   `−X` (astern) looking toward the bow.
-- **M2 block states verified in 26.4.1:** `pearlescent_froglight` (warm-white lit window
-  pane), `sea_lantern`, `blue/light_blue/red/orange/lime_stained_glass`, white/black/
-  light_gray/gray concrete and `smooth_quartz` all load and render in the server and Chunky.
+- **M2/M4.1 block states verified in 26.4.1:** `pearlescent_froglight`, `sea_lantern`,
+  `blue/light_blue/red/orange/lime_stained_glass`, white/black/light_gray/gray/red/blue/
+  light_blue/cyan/yellow concrete, `smooth_quartz`, `smooth_quartz_slab`,
+  `smooth_stone_slab`, `quartz_stairs`, `dark_oak_slab`, `dark_oak_trapdoor`, `blue_carpet`,
+  `oak_button`, `iron_block`, `gold_block`, `bookshelf`, `grass_block[snowy=false]`, `dirt`
+  and `stone` all load and render in the server and Chunky (41 states in the default world).
   **M3** adds `minecraft:yellow_concrete` (stop frames, thresholds, saucer shaft bottom); it
   loads and renders in both the server and Chunky with no palette errors. Note that server
   validation saves empty force-loaded chunks back into the region files (the render helper
   then lists ~1700 chunks instead of the fresh-write 138) — regenerate `build/starblock`
   before packaging or counting chunks.
-- **M3 interior render notes:** use explicit `--pos X Y Z --target X Y Z --fov` with the
-  camera in the clear layer (`Y = floor + 1.6`, e.g. `52.6` on deck 50) and in the corridor
-  rows `Z = -1..0`. Interior corridors are enclosed and dim: `sea_lantern` ceiling lights
-  (in the shared slab, so stacking corridors also produce lit floor tiles) and stop lintels
-  are the light sources; 64–96 spp at 800×500 gives clean enough review images (a 64 spp
-  frame takes ~20 s), while dark open shells away from the corridor remain very dark. A
-  camera exactly on a block boundary plane (e.g. `Z = 0.0` between the two corridor rows) is
-  valid for Chunky. Server validation after rendering is required only if the world folder is
-  reused; renders do not modify the world.
+- **M3/M4.1 interior render notes:** use explicit `--pos X Y Z --target X Y Z --fov` with
+  the camera in the clear layer (`Y = floor + 1.6`, e.g. `52.6` on deck 50) and in the
+  corridor rows `Z = -1..0` (aim at `Z = -0.5` or `2.5` for centred corridor views; cameras
+  on integer boundaries also work but are off-centre). Since M4.1 corridors, rooms and
+  stairs use flush `pearlescent_froglight` ceiling lights with light >= 8 on every reachable
+  cell; 128 spp at 800x500 is the M4.1 review standard (a frame takes ~30 s). `--fov`
+  behaves like horizontal FOV: wall floor-number signs sit ~1.9 blocks across the 2-wide
+  corridor and need `--fov 136` aimed at the sign centre (`start + 3.5` in X, wall `Z = 1`
+  or `-2`, eye `floor + 2.6`), otherwise the 7-block glyph is cropped. The bridge floor
+  number (`62` panel at `X 75..81, Z 2..4, Y 62`) is best seen from `(78.5, 65.8, 7.2)`
+  toward `(78.5, 62.2, 3.5)`. Do not post-brighten renders; fix world lighting instead.
+  Server validation after rendering is required only if the world folder is reused; renders
+  do not modify the world.
 - First render into a fresh scene directory logs a benign
   `FileNotFoundException: <name>.octree2` when `-f` is passed; the helper always starts
   from a clean scratch directory (`renders/_tmp/<name>/`) so stale octrees cannot be reused.
@@ -156,22 +166,22 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 # generate the M0 spike world -> build/spike
 & $py -m enterprise_a.spike
 
-# unit tests (80 tests: 12 Anvil/world + 9 M1 silhouette + 14 M2 exterior + 13 M3 interior + 32 M4 rooms)
+# unit tests (93 tests: 13 Anvil/world + 9 M1 silhouette + 16 M2 exterior + 13 M3 interior + 38 M4/M4.1 rooms + 4 log-filter)
 & $py -m pytest generator/tests
 
-# M4 headless-server validation: starts the server on build/starblock, 1,819 RCON
+# M4.1 headless-server validation: starts the server on build/starblock, 2,191 RCON
 # block assertions + server-log parse-error scan, stops it cleanly (reads the
 # RCON password from the ignored tools/server/server.properties; never prints it)
 & $py tools/verify_m4.py
 
-# historical M3 validation (1,188 assertions) needs an M3 world: regenerate with
-# `--m3` first; then re-run default generation to return to M4
+# historical M3 validation (1,190 assertions) needs an M3 world: regenerate with
+# `--m3` first; then re-run default generation to return to M4.1
 & $py -m enterprise_a.starblock --m3
 & $py tools/verify_m3.py
 & $py -m enterprise_a.starblock
 
-# M2 headless-server validation (70 assertions) needs an M2 world: regenerate with
-# `--m2` first; then re-run default generation to return to M4
+# M2 headless-server validation (72 assertions) needs an M2 world: regenerate with
+# `--m2` first; then re-run default generation to return to M4.1
 & $py -m enterprise_a.starblock --m2
 & $py tools/verify_m2.py
 & $py -m enterprise_a.starblock
@@ -193,9 +203,11 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py tools/render.py build/starblock renders/m3-corridor-deck50.png --pos 22 52.6 0 --target 79 52.3 0 --fov 72 --width 800 --height 500 --spp 96
 & $py tools/render.py build/starblock renders/m3-trunk-door-deck22.png --pos 24 24.6 -0.5 --target 18 24.0 -0.5 --fov 70 --width 800 --height 500 --spp 64
 
-# M4 room review views (full list in docs/m4-rooms.md)
-& $py tools/render.py build/starblock renders/m4-bridge.png --pos 83.5 64.6 4.5 --target 88.0 64.0 0.3 --fov 76 --width 800 --height 500 --spp 64
-& $py tools/render.py build/starblock renders/m4-shuttlebay.png --pos -38.2 16.6 2.3 --target -46 17.2 0 --fov 88 --width 800 --height 500 --spp 64
+# M4.1 review views (full list, before/after comparisons and remaining defects in
+# docs/m4-rooms.md and docs/m4-review-fixes.md; use 128 spp for clean rooms)
+& $py tools/render.py build/starblock renders/m4-bridge.png --pos 84.0 64.6 -3.5 --target 88.5 64.2 0.5 --fov 85 --width 800 --height 500 --spp 128
+& $py tools/render.py build/starblock renders/m4-shuttlebay.png --pos -62 16.6 5.0 --target -44 17.2 0 --fov 85 --width 800 --height 500 --spp 128
+& $py tools/render.py build/starblock renders/m4-floor-number-trunk.png --pos 22.5 52.6 -0.9 --target 22.5 52.1 1.0 --fov 136 --width 800 --height 500 --spp 128
 
 # M1 standard review views on an M1 world -> renders/m1-{side,top,front}.png
 & $py tools/render.py build/starblock renders/m1-side.png --view side --bbox -152,0,-70,152,71,70 --spp 16 --width 960 --height 420

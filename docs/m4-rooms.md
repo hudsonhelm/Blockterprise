@@ -1,7 +1,67 @@
 # M4 — Rough signature rooms (Enterprise-A refit)
 
-**Status:** complete 2026-12-30. Unit tests, headless-server RCON assertions and all review
-renders pass on the final build.
+**Status:** complete 2026-12-30; **M4.1 review-fix pass complete 2026-12-31**. Unit
+tests, headless-server RCON assertions and all review renders pass on the final build.
+
+> **M4.1 update (2026-12-31) — current state and superseding record.** The sections below
+> from `M4 builds...` to `Known simplifications` are the **historical M4 record at commit
+> `552622b`** (174,647 blocks, 20 states, 60,245 protected, 80 tests, 1,819 RCON probes);
+> they are kept for history. Current default `build/starblock` is **M4.1**:
+>
+> - **World:** **594,681** blocks = **169,256 ship blocks** in the unchanged ship envelope
+>   **305 × 71 × 141** (`x[-152..152], y[0..70], z[-70..70]`) + **425,425 terrain blocks**
+>   (grass `Y=-20` 85,085; dirt `Y -21..-23` 255,255; stone `Y=-24` 85,085; columns
+>   `X -192..192, Z -110..110`), 350 chunks, 4 regions, **41 vanilla states**, no block
+>   entities; whole-world bbox `x[-192..192], y[-24..70], z[-110..110]` = 385 × 95 × 221.
+>   Protected M2 set recomputed to **59,246**; 0 protected M2 blocks altered by M3/M4/M4.1
+>   interiors. Historical M4 counts in the palette table below are superseded by these
+>   current counts: `white_concrete` 73,838; `smooth_quartz` 61,706; `light_gray_concrete`
+>   14,399; `gray_concrete` 6,935; `smooth_quartz_slab` 3,219 bottom + 2,848 top;
+>   `sea_lantern` 1,368; `black_concrete` 1,024; `smooth_stone_slab` 934 top + 588 bottom;
+>   `light_blue_stained_glass` 526; `blue_stained_glass` 526; `pearlescent_froglight` 525;
+>   `yellow_concrete` 321; `iron_block` 128; `quartz_stairs` 61 east + 5 north + 5 south +
+>   3 west; `blue_concrete` 47; `blue_carpet` 43; `cyan_concrete` 31; `orange_stained_glass`
+>   30; `dark_oak_trapdoor` 56 across states; `red_stained_glass` 23; `light_blue_concrete`
+>   14; `red_concrete` 14; `dark_oak_slab` 16; `bookshelf` 12; `oak_button` 9;
+>   `gold_block` 1; `lime_stained_glass` 1.
+> - **M4.1 features and anchors:** raised torpedo bay (exterior); corridor side walls/end
+>   caps (`interior.py`, `Z=1`/`Z=-2`, openings at stops/rooms/connector); dense flush
+>   `pearlescent_froglight` interior lighting (light >= 8 every reachable cell); enlarged
+>   irregular main engineering `X 18..35, Z 1..13` (123 interior cells; warp core
+>   `X 27..29, Z 6..8`, catwalk/railing, console bank) with partial-block furniture across
+>   all rooms; circular six-pad transporter centre `(50,7)`, pads
+>   `{(50,4),(53,6),(53,9),(50,11),(47,9),(47,6)}`, emitters
+>   `{(54,8),(52,11),(48,11),(46,8),(48,4),(52,4)}`; bridge heightening/open centre ceiling
+>   (`y66 r2<=20`, `y67 r2<=16`, `y68 r2<=9`, skipping protected skin and shaft cap),
+>   apex lantern `(82,69,0)`, curved perimeter stations, split helm/nav at `X=88`,
+>   7-wide viewscreen at `X=90`, turbolift alcove with top-slab header, flush ceiling
+>   lights; shuttlebay extended to `X=-73` (static hatch doors, stepped floor at `Y=15`);
+>   registry-window exclusion box `X 89..149, Z -4..4`; nacelle superellipse 2.4 and blue
+>   bussards; hull smoothing slabs on pylon/saucer/hull (mirror-symmetric, registry box and
+>   torpedo zone excluded); 3×3 floor numbers with white backing at all 19 stops (wall
+>   signs mirrored on `Z=1`; bridge floor panel `X 75..81, Z 2..4, Y=62`); 15 temporary stair
+>   flights (2->6 `X 14..17, Z=2`; trunk 6->50 `X 20..23, Z=-3`; saucer 50->62
+>   `X 75..78, Z=-3`); hollow lit teleport-only nacelle interiors `X -147..-6, Y 59..61,
+>   Z ±45..55` with `sea_lantern` lamps at `Y=62`; terrain platform at `Y=-20..-24`.
+> - **Current files/tests/gates:** `rooms.py` (all room builders, bridge, floor numbers,
+>   terrain, stairs, nacelles, floor numbers), `interior.py` (corridor walls, lights,
+>   shafts), `exterior.py`/`ship.py` (items 1/6/8/9/10), `anvil.py` (5-bit-packed 26.4.1
+>   chunk storage fix allowing 41-state palettes and Y down to -64), tests
+>   `test_anvil.py` 13, `test_ship.py` 9, `test_exterior.py` 16, `test_interior.py` 13,
+>   `test_rooms.py` 38, `test_verify_logs.py` 4 = **93 passed**. Server gates:
+>   `verify_m4.py` **2,191/2,191**, historical `verify_m3.py` **1,190/1,190** on `--m3`,
+>   `verify_m2.py` **72/72** on `--m2`, `verify_m1.py` **25/25** on `--m1`; no block/palette
+>   log errors. The `oshi...0x00000057 (87)` log line is ignored only by shared log filter.
+> - **Current renders:** M4.1 interior/exterior review set is `renders/m4-*.png`
+>   (`m4-bridge`, `m4-bridge-dome`, `m4-floor-number-{bridge,trunk,saucer}`,
+>   `m4-transporter`, `m4-sickbay`, `m4-crew-quarters`, `m4-cargo-bay`,
+>   `m4-engineering-{lower,catwalk}`, `m4-ready-room`, `m4-conference-room`,
+>   `m4-corridor-wall`, `m4-branch-corridor`, `m4-stairs-{deck2,trunk,saucer}`,
+>   `m4-shuttlebay`, `m4-shuttlebay-aft`, `m4-shuttlebay-hatch`, `m4-nacelle-interior`,
+>   exterior/torpedo/registry/terrain views) plus before/after `m4-before-*.png` /
+>   `m4-compare-*.png` with the cited FSD and Roddenberry Archive references. Review notes,
+>   remaining defects, defaults and skips are in
+>   [`m4-review-fixes.md`](m4-review-fixes.md). Old `m2-*`/`m3-*` renders predate M4.1.
 
 M4 builds the first pass of recognisable **signature rooms** on the M3 deck grid
 ([`m3-interior.md`](m3-interior.md)) while leaving the **M2 exterior shell**

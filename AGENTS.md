@@ -23,7 +23,7 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
 | World name | **Starblock** (`%APPDATA%\.minecraft\saves\Starblock` when delivered) |
 | Minecraft version | Java Edition **26.4.1** (DataVersion 5141), requires Java 25 |
 | Mods | None — target world must open in **vanilla Java** |
-| World style | Creative, void/superflat, no terrain |
+| World style | Creative; flat grass/dirt/stone terrain platform at Y = -20..-24 under the ship; no natural terrain |
 | First interior pass | 4-block floor-to-floor deck grid; rough signature rooms, rest placeholder shells |
 | Turbolifts | Vanilla datapack; shafts/stops carved in initial build, logic in a later pass |
 | Repository | `hudsonhelm/Blockterprise` on GitHub, branch `main` |
@@ -49,11 +49,26 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   rooms use 1-block perimeter walls, 2×2 doorways with yellow jambs/thresholds and lit lintels,
   and a 3-clear-block interior; all are lit and walkable. Details and anchors:
   [`docs/m4-rooms.md`](docs/m4-rooms.md).
+- **M4.1 review-fix pass (2026-12-31):** partial vanilla blocks are now allowed (slabs,
+  stairs, trapdoors, panes, carpets, buttons; no block entities, no rotated block displays):
+  interior furniture first, then hull smoothing. M4.1 adds the raised forward torpedo bay,
+  nacelle superellipse 2.4 with blue bussards, registry-window exclusion box, hull smoothing
+  slabs, corridor side walls/end caps, dense flush `pearlescent_froglight` lighting (light
+  >= 8 on reachable cells), enlarged engineering, circular six-pad transporter, shuttlebay
+  extended to the exterior hatch, temporary stairs between all adjacent deck pairs, 3x3
+  floor-number glyphs at all 19 stops (white-backed; wall signs read from corridors),
+  hollow lit teleport-only nacelle interiors, heightened/open dome bridge ceiling, and a
+  grass/dirt/stone terrain platform at Y = -20..-24 (`X -192..192`, `Z -110..110`). Current
+  default world: 594,681 blocks (169,256 ship + 425,425 terrain), 350 chunks, 41 vanilla
+  states; exact ship envelope remains **305 x 71 x 141** (filter `y >= 0`). Details and
+  remaining defects: [`docs/m4-rooms.md`](docs/m4-rooms.md) and
+  [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md).
 - **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md),
   [`docs/m3-interior.md`](docs/m3-interior.md) and [`docs/m4-rooms.md`](docs/m4-rooms.md):
-  12 M2 exterior states, `minecraft:yellow_concrete` for stop markers, plus 7 M4 plain
-  full-cube states (`red_concrete`, `blue_concrete`, `light_blue_concrete`, `cyan_concrete`,
-  `iron_block`, `gold_block`, `bookshelf`) — 20 states total, no block entities, vanilla only.
+  M2 exterior, M3 corridor/shaft palette, plus M4/M4.1 plain and partial states (concrete,
+  iron/gold, bookshelf, carpet, slabs, stairs, trapdoors, buttons) - 41 states in the
+  current default world (16 in the `--m2` historical world, 17 in `--m3`, 3 in `--m1`), no
+  block entities, vanilla only.
 - Do not invent reference dimensions as canon; treat kickoff figures as working numbers and
   verify against sources when geometry is finalised.
 
@@ -88,13 +103,14 @@ Blockterprise/
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
 
-## Toolchain and commands (M4, verified 2026-12-30)
+## Toolchain and commands (M4.1, verified 2026-12-31)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 80 tests).
-- Ship generator: `& $py -m enterprise_a.starblock` writes the M4 world with rooms into
-  git-ignored `build\starblock` (overwrites); `--m3` writes the M3 interior world without
-  rooms; `--m2` writes the exterior-only M2 world; `--m1` writes the plain M1 silhouette.
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 93 tests).
+- Ship generator: `& $py -m enterprise_a.starblock` writes the M4.1 world (rooms, M4.1
+  interiors, terrain) into git-ignored `build\starblock` (overwrites); `--m3` writes the M3
+  interior world without rooms; `--m2` writes the exterior-only M2 world; `--m1` writes the
+  plain M1 silhouette.
   Geometry/profiles live in `generator\src\enterprise_a\ship.py`; the exterior shell pass
   lives in `generator\src\enterprise_a\exterior.py`; the M3 interior pass (deck footprints,
   corridors, shafts and stop markers) lives in
@@ -105,12 +121,14 @@ Blockterprise/
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
 - Server validation: `& $py tools\verify_m4.py` starts the server on `build\starblock`, runs
-  1,819 read-only RCON block assertions (67 M2 exterior probes + preserved M3 decks,
-  corridors, shafts and stops + all M4 rooms and branch corridor), scans the server log for
-  block/palette parse errors, then stops the server cleanly (temporary `forceload` of the ship
-  chunks). `tools\verify_m3.py` is the historical M3 gate (1,188 assertions) and requires an
-  M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate default M4).
-  `tools\verify_m2.py` is the historical M2 gate (70 assertions) and requires an M2 world
+  2,191 read-only RCON block assertions (M2 exterior probes + preserved M3 decks, corridors,
+  shafts and stops + M4/M4.1 rooms, stairs, floor numbers, nacelle interiors, bridge, terrain
+  probes and branch corridor), scans the server log for block/palette parse errors, then
+  stops the server cleanly (temporary `forceload` of the ship chunks). The shared log scan in
+  `tools/verify_m3.py` ignores only the known `oshi...Win32Exception ... 0x00000057 (87)`
+  line. `tools\verify_m3.py` is the historical M3 gate (1,190 assertions) and requires an
+  M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate default M4.1).
+  `tools\verify_m2.py` is the historical M2 gate (72 assertions) and requires an M2 world
   (`--m2`); `tools\verify_m1.py` is the historical M1 gate (25 assertions) and targets the
   `--m1` silhouette world. With no players online, manual RCON `execute if block` checks need
   `forceload add -160 -80 160 80` first.
@@ -127,6 +145,28 @@ Blockterprise/
 
 ## Current status
 
+- **2026-12-31 — M4.1 complete: review fixes (items 1-10) + user requests.** Default
+  `build\starblock`: 594,681 blocks (169,256 ship blocks in the unchanged **305 x 71 x 141**
+  envelope + 425,425 terrain blocks on the `Y = -20` grass platform, `X -192..192`,
+  `Z -110..110`, whole-world bbox `x[-192..192], y[-24..70], z[-110..110]`), 350 chunks,
+  41 vanilla states, no block entities; protected M2 set recomputed to **59,246** and 0
+  protected blocks altered by interiors. Implemented: raised torpedo bay; corridor side
+  walls/end caps with room/shaft/branch openings; light >= 8 on all reachable interior cells
+  (flush `pearlescent_froglight`); enlarged hull-shaped engineering with partial-block
+  furniture, circular six-pad transporter, bridge heightening/rebuild with flush lights and
+  curved perimeter stations, floor-number glyphs at all 19 stops (white-backed; wall signs
+  read from corridors; bridge floor '62' panel), temporary stair flights between all 15
+  adjacent deck pairs, shuttlebay extended to the aft hatch with static doors, teleport-only
+  lit nacelle interiors, hull smoothing slabs on pylon/saucer/hull with registry exclusion
+  box `X 89..149, Z -4..4`, nacelle superellipse 2.4 + blue bussards + cited references,
+  and shared log-scan false-alarm fix. Verified: **93/93** unit tests, **2,191/2,191**
+  `verify_m4.py`, **1,190/1,190** `verify_m3.py` (M3 world), **72/72** `verify_m2.py` (M2
+  world), **25/25** `verify_m1.py` (M1 world), all with no block/palette log errors.
+  Before/after comparisons `renders/m4-compare-*.png`; current review renders
+  `renders/m4-*.png` (interior rooms, bridge/dome/floor numbers, corridors, stairs,
+  shuttlebay, nacelle interior, exterior/torpedo/registry/terrain) inspected; remaining
+  defects and defaults recorded in `docs/m4-review-fixes.md` and `docs/m4-rooms.md`.
+  Next milestone: **M5 turbolift datapack logic** (not started).
 - **2026-12-30 — M4 complete: rough signature rooms.** Repo at `D:\Projects\Blockterprise`,
   remote `https://github.com/hudsonhelm/Blockterprise` (`main`, SHA-256 object format).
   `rooms.py` builds on `build_interior_context()` from `interior.py` and writes the M4 world

@@ -7,54 +7,65 @@ mods.
 
 ## Status
 
-**M4 complete (2026-12-30) — rough signature rooms.** The Enterprise-A now has its first
-pass of recognisable, lit, walkable rooms on the M3 deck grid inside the unchanged M2
-exterior shell, generated into `build/starblock` and verified:
+**M4.1 complete (2026-12-31) — M4 review fixes (items 1–10) plus user requests.** The
+Enterprise-A world in `build/starblock` has been regenerated and verified:
 
-- **Envelope (confirmed convention):** 1 block = 1 m; bow +X, stern −X, centreline Z = 0,
-  keel Y = 0; exactly **305 × 71 × 141** blocks (`x[-152..152]`, `y[0..70]`, `z[-70..70]`).
-  See [`docs/coordinates.md`](docs/coordinates.md).
-- **Rooms (M4):** bridge (red command zone, gold captain's chair, helm, main viewscreen,
-  wing/aft consoles), ready room, conference/briefing room, transporter room (yellow-bordered
-  cyan pad with emitter posts), sickbay (three biobeds + monitors), sample crew quarters,
-  cargo bay, two-level main engineering (warp core spanning decks 18/22, catwalk ring with
-  glass railing), and a two-deck-high shuttlebay with a rough shuttlecraft reached by a new
-  deck-14 branch corridor from the trunk corridor. Each room has a 2×2 doorway with yellow
-  jambs/threshold and lit lintel where a new opening is cut. 174,647 blocks, 138 chunks on a
-  fresh write, **20 vanilla states** (7 new plain full-cube states, no block entities); all
-  60,245 protected M2 exterior blocks unchanged, all M3 corridors and turbolift shafts intact.
-- **Verification:** **80/80** unit tests pass (12 Anvil/world + 9 M1 geometry + 14 M2
-  exterior + 13 M3 interior + 32 M4 rooms); **1,819/1,819** RCON assertions pass on the
-  headless 26.4.1 server via `tools/verify_m4.py` with no block/palette parse errors in the
-  server log. The historical `--m3` world still passes `tools/verify_m3.py` 1,188/1,188.
-- **Renders reviewed:** 10 `renders/m4-*.png` room images (bridge, transporter, sickbay,
-  crew quarters, cargo bay, ready room, conference room, engineering lower deck and catwalk,
-  shuttlebay) were inspected; details in [`docs/m4-rooms.md`](docs/m4-rooms.md).
+- **Ship envelope (unchanged):** 1 block = 1 m; bow +X, stern −X, centreline Z = 0, keel
+  Y = 0; exactly **305 × 71 × 141** blocks (`x[-152..152]`, `y[0..70]`, `z[-70..70]`).
+  The default M4.1 world also has a flat **terrain platform** (grass at Y = −20, dirt at
+  Y −21..−23, stone at Y −24, `X -192..192`, `Z -110..110`), so the whole-world bbox is
+  `x[-192..192], y[-24..70], z[-110..110]` = **385 × 95 × 221**; filter `y >= 0` for
+  ship-only checks. See [`docs/coordinates.md`](docs/coordinates.md).
+- **World size:** **594,681** blocks (169,256 ship blocks + 425,425 terrain blocks), 350
+  chunks, **41 vanilla states**, no block entities, no mods, no rotated block displays.
+  Partial vanilla blocks (slabs, stairs, trapdoors, carpets, buttons) are now allowed and
+  used for interior furniture and hull smoothing.
+- **M4.1 changes:** raised forward **torpedo bay** with two tube mouths; **corridor side
+  walls and end caps** with openings at rooms/shaft stops/branch junction; **light level ≥ 8**
+  on all reachable interior cells with flush `pearlescent_froglight` ceiling lights;
+  **enlarged hull-shaped main engineering** with partial-block furniture, **circular six-pad
+  transporter**, rebuilt **bridge** (heightened/open centre ceiling, curved perimeter
+  stations, split helm/nav, enlarged viewscreen, turbolift alcove, flush lights) and
+  partial-block furniture in every room; **shuttlebay extended to the aft hatch** with static
+  doors; **registry-window exclusion box** `X 89..149, Z -4..4`; shared server-log scan now
+  ignores only the known `oshi...Win32Exception 0x00000057 (87)` line; **cited references**
+  recorded (original M1 sheets not preserved — stated plainly); **nacelles refined**
+  (superellipse 2.4, blue/light-blue bussards) with before/after compares beside the cited
+  references; **hull smoothing slabs** on pylons/saucer/hull (mirror-symmetric, no gaps or
+  light leaks). User extras: **3×3 floor numbers** at all 19 stops (white-backed; wall signs
+  read from corridors, bridge floor `62`), **temporary stair flights** between all 15
+  adjacent deck pairs, **hollow lit nacelle interiors** (teleport-only, no pylon connection,
+  static lamps), and the **terrain platform**.
+- **Verification:** **93/93** unit tests pass (13 Anvil/world + 9 M1 + 16 M2 + 13 M3 +
+  38 M4/M4.1 rooms + 4 shared log-filter tests); **2,191/2,191** RCON assertions pass on the
+  headless 26.4.1 server via `tools/verify_m4.py` with no block/palette parse errors. The
+  historical gates pass on their own worlds: `tools/verify_m3.py` 1,190/1,190,
+  `tools/verify_m2.py` 72/72, `tools/verify_m1.py` 25/25.
+- **Renders reviewed:** `renders/m4-*.png` (rooms, bridge/dome/floor numbers, corridors,
+  stairs, shuttlebay, nacelle interior, exterior/torpedo/registry/terrain) and
+  `renders/m4-compare-*.png` (before/after nacelle, bussard and hull smoothing beside cited
+  references). Remaining defects, defaults and simplifications are recorded in
+  [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) and
+  [`docs/m4-rooms.md`](docs/m4-rooms.md).
+- **Earlier — M4 complete (2026-12-30):** rough signature rooms on the M3 deck grid;
+  historical record in [`docs/m4-rooms.md`](docs/m4-rooms.md).
 - **Earlier — M3 complete:** decks, corridors & turbolift shafts — 16-placeholder-deck
-  grid, 2-wide corridors and two sealed 2×2 shafts with 19 marked stops; 172,962 blocks,
-  48/48 tests, 1,188/1,188 RCON assertions via `tools/verify_m3.py`, 6 `renders/m3-*.png`
-  reviewed; see [`docs/m3-interior.md`](docs/m3-interior.md).
-- **Earlier — M2 complete:** exterior shell — 12 vanilla block states (no mods, no block
-  entities): symmetric white/quartz/light-gray/gray aztec plating; window bands with warm-white
-  `pearlescent_froglight` lit panes and black dark panes; `NCC-1701-A` registry on the saucer
-  underside and both nacelle outer flanks; recessed blue-glowing deflector dish; blue inboard
-  warp grilles over `sea_lantern`; red/orange bussard caps; red/orange impulse vent panels
-  on the saucer's aft edge; dark bridge viewport band; lower sensor dome glow; stern
-  shuttlebay hatch; red port / green starboard / white bow and tail navigation lights —
-  288,081 blocks, 35/35 tests, 70/70 RCON assertions via `tools/verify_m2.py`, 14
-  `renders/m2-*.png` reviewed; see [`docs/m2-exterior.md`](docs/m2-exterior.md).
-- **Earlier — M1 complete:** parametric solid silhouette in `ship.py` (saucer, bridge/lower
-  domes, swept neck, teardrop secondary hull, pylons, inboard nacelles), 288,527 blocks,
-  21/21 tests, 25/25 RCON assertions via `tools/verify_m1.py`, `renders/m1-*.png` reviewed;
-  see [`docs/m1-silhouette.md`](docs/m1-silhouette.md).
+  grid, 2-wide corridors and two sealed 2×2 shafts with 19 marked stops; historical record
+  in [`docs/m3-interior.md`](docs/m3-interior.md).
+- **Earlier — M2 complete:** exterior shell — aztec plating, window bands, `NCC-1701-A`
+  registry, deflector, warp grilles, bussards, impulse vents, bridge viewport, sensor dome,
+  hatch, navigation lights; historical record in [`docs/m2-exterior.md`](docs/m2-exterior.md).
+- **Earlier — M1 complete:** parametric solid silhouette in `ship.py`; record in
+  [`docs/m1-silhouette.md`](docs/m1-silhouette.md).
 - **Earlier — M0 complete:** toolchain pinned to Minecraft Java **26.4.1** (DataVersion 5141),
-  Java 25, official server jar, Chunky 2.5.0-SNAPSHOT.497.gfd83072; custom void-world writer
-  and `renders/spike.png` verified (12/12 tests, 12/12 RCON checks).
-- **Next:** M5 — turbolift datapack logic in vanilla Java, then M6 — packaging and handoff.
+  Java 25, official server jar, Chunky 2.5.0-SNAPSHOT.497.gfd83072; direct Anvil void-world
+  writer verified.
+- **Next:** M5 — turbolift datapack logic in vanilla Java (not started), then M6 — packaging
+  and handoff.
 
-World name **Starblock** is locked; final delivery path will be
+World name **Starblock** is locked; delivery path is
 `%APPDATA%\.minecraft\saves\Starblock` (never overwrite an existing save; generated worlds
-stay in `build/` until packaging).
+stay in `build/` until you copy them yourself). The M4.1 deliverable is in `build/starblock`.
 
 ## Layout
 
@@ -62,10 +73,10 @@ stay in `build/` until packaging).
 |---|---|
 | `generator/` | Python package (`enterprise_a`) that voxelises the ship and writes the world |
 | `datapacks/` | Turbolift datapack source (vanilla Java) |
-| `tools/` | `render.py`, local test-server runtime, portable Java 25 and Chunky (git-ignored) |
+| `tools/` | `render.py`, verification scripts, local test-server runtime, portable Java 25 and Chunky (git-ignored) |
 | `build/` | Generated world / schematic output (reproducible, not tracked) |
 | `renders/` | Final PNG previews used for visual review (`_tmp/` is scratch, ignored) |
-| `docs/` | Deck plan, palette, coordinate conventions, version and format notes |
+| `docs/` | Deck plan, palette, coordinate conventions, version notes, review record |
 | `backups/` | Zipped copies of world saves taken before overwrites (not tracked) |
 
 ## Building / running
@@ -75,7 +86,7 @@ Run from the repo root with the project venv (`generator\.venv\Scripts\python.ex
 ```powershell
 $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 
-# regenerate the M4 Enterprise-A world with rooms into build/starblock
+# regenerate the M4.1 Enterprise-A world (rooms, terrain, fixes) into build/starblock
 & $py -m enterprise_a.starblock
 
 # historical worlds: M3 interior (verify_m3.py target), exterior-only M2, plain M1
@@ -83,10 +94,10 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py -m enterprise_a.starblock --m2
 & $py -m enterprise_a.starblock --m1
 
-# run the unit tests (80 tests)
+# run the unit tests (93 tests)
 & $py -m pytest generator/tests
 
-# headless-server validation of build/starblock (1,819 RCON block assertions,
+# headless-server validation of build/starblock (2,191 RCON block assertions,
 # server-log error scan; starts the local 26.4.1 server and stops it cleanly)
 & $py tools/verify_m4.py
 
@@ -95,12 +106,18 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py tools/verify_m3.py
 & $py -m enterprise_a.starblock
 
-# exterior review renders still apply (M2 shell unchanged); helper discovers chunks
-# and verifies the image isn't blank
-& $py tools/render.py build/starblock renders/m2-side.png --view side --bbox -152,0,-70,152,71,70 --spp 16 --width 1200 --height 520
+# M2/M1 historical gates: regenerate --m2 / --m1 first, then default again
+& $py -m enterprise_a.starblock --m2
+& $py tools/verify_m2.py
+& $py -m enterprise_a.starblock --m1
+& $py tools/verify_m1.py
+& $py -m enterprise_a.starblock
 
-# M4 room review render (full list of 10 in docs/m4-rooms.md)
-& $py tools/render.py build/starblock renders/m4-bridge.png --pos 83.5 64.6 4.5 --target 88.0 64.0 0.3 --fov 76 --width 800 --height 500 --spp 64
+# exterior review render (use the ship bbox; terrain sits below Y=0)
+& $py tools/render.py build/starblock renders/m4-exterior-side.png --view side --bbox -152,0,-70,152,71,70 --spp 64 --width 1200 --height 520
+
+# M4.1 bridge review render (more cameras in docs/m4-rooms.md)
+& $py tools/render.py build/starblock renders/m4-bridge.png --pos 84.0 64.6 -3.5 --target 88.5 64.2 0.5 --fov 85 --width 800 --height 500 --spp 128
 
 # M0 spike world (still supported)
 & $py -m enterprise_a.spike
@@ -122,16 +139,17 @@ Set-Location tools\server
   pipeline, environment audit, milestones.
 - [`AGENTS.md`](AGENTS.md) — locked decisions, conventions and safety rules for sessions
   working in this repo.
-- [`docs/coordinates.md`](docs/coordinates.md) — confirmed coordinate convention, envelope
-  and part extents.
-- [`docs/m1-silhouette.md`](docs/m1-silhouette.md) — M1 design, part profiles, generation and
-  verification record, render review notes.
-- [`docs/m2-exterior.md`](docs/m2-exterior.md) — M2 palette, exterior features and anchor
-  coordinates, symmetry rules, verification record and render review notes.
-- [`docs/m3-interior.md`](docs/m3-interior.md) — M3 deck grid, deck table, corridor rules,
-  turbolift shaft/stop coordinates, palette delta, verification record and render review
-  notes.
-- [`docs/m4-rooms.md`](docs/m4-rooms.md) — M4 room manifest and anchors, branch corridor,
-  palette counts, verification record and render review notes.
+- [`docs/coordinates.md`](docs/coordinates.md) — confirmed coordinate convention, envelope,
+  terrain and part extents.
+- [`docs/m1-silhouette.md`](docs/m1-silhouette.md) — M1 design, part profiles, citations,
+  verification record.
+- [`docs/m2-exterior.md`](docs/m2-exterior.md) — M2 palette, exterior features, M4.1 exterior
+  revisions, symmetry rules, verification record.
+- [`docs/m3-interior.md`](docs/m3-interior.md) — M3 deck grid, corridor rules, turbolift
+  shaft/stop coordinates, M4.1 corridor walls, verification record.
+- [`docs/m4-rooms.md`](docs/m4-rooms.md) — M4/M4.1 room manifest, anchors, palette, terrain,
+  verification record and render review notes (with remaining defects).
+- [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) — the M4 review checklist, M4.1
+  implementation record, defaults used, skipped/simplified items and remaining render defects.
 - [`docs/version-notes.md`](docs/version-notes.md) — verified 26.4.1 world/chunk format,
-  server notes, Chunky camera/scene gotchas and build commands.
+  anvil packing fix, server notes, Chunky camera/scene gotchas and build commands.
