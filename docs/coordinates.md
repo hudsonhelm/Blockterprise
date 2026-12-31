@@ -51,3 +51,27 @@ These are model dimensions derived from the reference drawings (not claimed as c
 The generator source of truth is `generator/src/enterprise_a/ship.py` (profiles at the top of
 the file). See [`m1-silhouette.md`](m1-silhouette.md) for the M1 design and verification record
 and [`m2-exterior.md`](m2-exterior.md) for the M2 exterior shell built on top of these extents.
+
+## Interior grid and turbolift shafts (M3)
+
+- **Deck grid:** 4 blocks floor-to-floor, with floor slabs at `Y = 2, 6, 10, ..., 62`
+  (16 decks; `Y = f` slab, `Y = f+1..f+3` clear, `Y = f+4` next slab / cap). Each deck
+  footprint is the set of columns where the M2 solid spans `f..f+4` in the carvable parts
+  (`saucer`, `hull`, `neck`, `bridge`) and the clear layers do not touch protected exterior
+  skin or decorative glass/glow blocks. Nacelles and pylons stay solid.
+- **Corridors:** 2 wide in rows `Z = -1..0`, running along X from each shaft stop threshold
+  to the edge of the contiguous footprint run; deck 50 has the single spine `X = 19..79`
+  joining both shafts.
+- **Turbolift shafts:** 2×2 clear interior, 1-block sealed wall ring, continuous air column
+  from the first stop's clear layer to the last stop's `f+3`; bottom closed at first stop,
+  gray cap at `last_floor + 4`. Doorways are 2 wide × 2 high at `y = f+1..f+2` with a
+  `sea_lantern` lintel at `f+3`, yellow concrete door jambs and threshold.
+
+| Shaft | Interior X | Interior Z | Door wall / direction | Stops (floor Y) |
+|---|---|---|---|---|
+| Trunk | `16..17` | `-1..0` | `X = 18` (+X) | 2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50 |
+| Saucer / bridge | `81..82` | `-1..0` | `X = 80` (−X) | 42, 46, 50, 54, 58, 62 |
+
+- **Protected exterior set:** all 60,245 M2 blocks with an air neighbour plus all blocks in
+  decorative glass/glow states are never modified by the interior pass. Full design and
+  per-deck footprint/corridor tables: [`m3-interior.md`](m3-interior.md).

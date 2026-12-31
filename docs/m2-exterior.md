@@ -84,7 +84,7 @@ Only two things break exact `Z → −Z` mirror symmetry:
 
 ```powershell
 $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
-& $py -m enterprise_a.starblock        # M2 exterior world (default)
+& $py -m enterprise_a.starblock --m2   # M2 exterior-only world (M3+ made this a flag; --m2)
 & $py -m enterprise_a.starblock --m1   # plain M1 silhouette
 ```
 
@@ -140,5 +140,6 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 
 ## Next
 
-**M3 — Interior:** hollow decks on the 4-block floor-to-floor grid, turbolift shafts/stops
-and rough signature rooms, keeping the M2 exterior intact.
+**M3 (complete — see [`m3-interior.md`](m3-interior.md)):** hollow decks on the 4-block
+floor-to-floor grid, corridors and turbolift shafts/stops, keeping the M2 exterior intact.
+**M4:** rough signature rooms on the M3 deck grid. **M5:** turbolift datapack logic.

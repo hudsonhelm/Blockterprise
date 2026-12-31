@@ -36,9 +36,15 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   **Y = 0**, top of the bridge dome at **Y = 70** (top face `Y = 71`). Envelope is exactly
   **305 × 71 × 141** blocks: `x[-152..152]`, `y[0..70]`, `z[-70..70]`, symmetric about
   `Z = 0`. The 141-block beam is the saucer diameter; nacelles sit inboard at `Z ≈ ±50`.
-- **Deck grid:** 4 blocks floor-to-floor (1 floor slab + 3 clear blocks).
-- **Palette / style notes:** see `PROJECT_KICKOFF.md` §2; palette gets firmed up in `docs/`
-  during M1–M2.
+- **Deck grid (implemented in M3):** 4 blocks floor-to-floor (1 floor slab + 3 clear blocks)
+  on a global grid with floor slabs at `Y = 2, 6, ..., 62` (16 decks). Corridors are 2 wide
+  in rows `Z = -1..0`; turbolift shafts are the 2×2 columns `X 16..17` (trunk, stops floors
+  2–50) and `X 81..82` (saucer/bridge, stops floors 42–62), both `Z = -1..0`. All exposed M2
+  surface blocks and decorative glass/glow blocks are protected and never altered. Details:
+  [`docs/m3-interior.md`](docs/m3-interior.md).
+- **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md) and
+  [`docs/m3-interior.md`](docs/m3-interior.md): 12 M2 exterior states plus
+  `minecraft:yellow_concrete` for stop markers (no block entities, vanilla only).
 - Do not invent reference dimensions as canon; treat kickoff figures as working numbers and
   verify against sources when geometry is finalised.
 
@@ -73,50 +79,70 @@ Blockterprise/
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
 
-## Toolchain and commands (M2, verified 2026-12-30)
+## Toolchain and commands (M3, verified 2026-12-30)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 35 tests).
-- Ship generator: `& $py -m enterprise_a.starblock` writes the M2 exterior world into
-  git-ignored `build\starblock` (overwrites); `--m1` writes the plain M1 silhouette.
-  Geometry/profiles live in `generator\src\enterprise_a\ship.py`; the exterior shell pass
-  lives in `generator\src\enterprise_a\exterior.py`.
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 48 tests).
+- Ship generator: `& $py -m enterprise_a.starblock` writes the M3 interior world into
+  git-ignored `build\starblock` (overwrites); `--m2` writes the exterior-only M2 world;
+  `--m1` writes the plain M1 silhouette. Geometry/profiles live in
+  `generator\src\enterprise_a\ship.py`; the exterior shell pass lives in
+  `generator\src\enterprise_a\exterior.py`; the M3 interior pass (deck footprints, corridors,
+  shafts and stop markers) lives in `generator\src\enterprise_a\interior.py`.
 - Java 25 portable JDK: `tools\java\bin\java.exe`.
 - Official 26.4.1 server jar: `tools\server\server.jar`; config in git-ignored
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
-- Server validation: `& $py tools\verify_m2.py` starts the server on `build\starblock`, runs
-  70 read-only RCON block assertions, scans the server log for block/palette parse errors,
-  then stops the server cleanly (temporary `forceload` of the ship chunks).
-  `tools\verify_m1.py` is the historical M1 gate (25 assertions) and targets the `--m1`
-  silhouette world. With no players online, manual RCON `execute if block` checks need
-  `forceload add -160 -80 160 80` first.
+- Server validation: `& $py tools\verify_m3.py` starts the server on `build\starblock`, runs
+  1,188 read-only RCON block assertions (67 M2 exterior regression probes + M3 decks,
+  corridors, shafts and stops), scans the server log for block/palette parse errors, then
+  stops the server cleanly (temporary `forceload` of the ship chunks).
+  `tools\verify_m2.py` is the historical M2 gate (70 assertions) and requires an M2 world
+  (`& $py -m enterprise_a.starblock --m2` first); `tools\verify_m1.py` is the historical M1
+  gate (25 assertions) and targets the `--m1` silhouette world. With no players online,
+  manual RCON `execute if block` checks need `forceload add -160 -80 160 80` first.
 - Renderer: `tools\render.py` wraps headless Chunky (`tools\chunky\`) and writes review PNGs
   to `renders/`; scratch goes to ignored `renders\_tmp\`. It sets `yClipMin`/`yClipMax` to
   cover the world — do not reuse hand-made scenes with those at 0 (renders come out blank).
   Standard views: `--view top|bottom|side|port|bow|front|iso|iso-aft|iso-bow` with
   `--bbox -152,0,-70,152,71,70` and optional `--roll <degrees>` (the camera helper fits
-  screen/projected extents and adds depth radius so near geometry is not clipped).
+  screen/projected extents and adds depth radius so near geometry is not clipped). Interior
+  views use explicit `--pos X Y Z --target X Y Z --fov`; eye height is ~1.6 blocks above the
+  floor slab top (e.g. `Y = 52.6` on deck 50).
 - Format, camera-convention and gotcha details: [`docs/version-notes.md`](docs/version-notes.md).
 - Never commit RCON passwords, world saves, server jars or `tools/` runtime downloads.
 
 ## Current status
 
-- **2026-12-30 — M2 complete: exterior shell.** Repo at `D:\Projects\Blockterprise`,
-  remote `https://github.com/hudsonhelm/Blockterprise` (`main`, SHA-256 object format).
-  `exterior.py` builds on the untouched M1 geometry (`ship.py`, now exposing
-  `build_silhouette_parts()` for per-block part labels) and writes the M2 world into
-  `build\starblock` (288,081 blocks, 138 chunks, exact confirmed envelope **305 × 71 × 141**).
-  Features: symmetric white/quartz/light-gray/gray aztec plating; blocky windows with
-  `pearlescent_froglight` lit panes and black dark panes; `NCC-1701-A` registry on the
-  saucer underside and both nacelle flanks; recessed blue-glowing deflector dish; blue
-  inboard warp grilles over `sea_lantern`; red/orange bussard caps; red/orange impulse
-  vents; bridge viewport band; lower sensor dome glow; stern shuttlebay hatch; port red /
-  starboard lime / bow and tail white nav lights. Verified: **35/35** unit tests (12 world +
-  9 M1 geometry + 14 M2 exterior), **70/70** RCON block assertions via `tools\verify_m2.py`
-  with no server-log block/palette errors, and 14 `renders\m2-*.png` review renders inspected.
-  Design/verification record: `docs\m2-exterior.md`. Next milestone: **M3 decks & shafts**
-  (4-block deck grid, corridors, placeholder deck shells, turbolift shafts/stops).
+- **2026-12-30 — M3 complete: decks, corridors & turbolift shafts.** Repo at
+  `D:\Projects\Blockterprise`, remote `https://github.com/hudsonhelm/Blockterprise` (`main`,
+  SHA-256 object format). `interior.py` starts from the untouched M2 shell (`exterior.py`)
+  and M1 parts map and writes the M3 world into `build\starblock` (172,962 blocks, 138
+  chunks, exact confirmed envelope **305 × 71 × 141**, 13 vanilla states). Features: 16
+  placeholder deck shells on the 4-block grid (`Y = 2, 6, ..., 62`, 1-block quartz slab + 3
+  clear blocks), 2-wide `gray_concrete`-marked corridors (`Z = -1..0`) with `sea_lantern`
+  lights from every stop (deck 50 spine `X = 19..79` links both shafts), and two sealed 2×2
+  turbolift shafts — trunk (`X 16..17`, 13 stops floors 2–50) and saucer/bridge (`X 81..82`,
+  6 stops floors 42–62) — with 19 doorways (2×2 opening, yellow `concrete` jambs and
+  thresholds, lit lintels). All 60,245 protected M2 exterior skin/glow blocks unchanged and
+  no blocks placed outside the M2 volume. Verified: **48/48** unit tests (12 world + 9 M1 +
+  14 M2 + 13 M3 interior), **1,188/1,188** RCON block assertions via `tools\verify_m3.py`
+  with no server-log block/palette errors, and 6 `renders\m3-*.png` review renders inspected.
+  Design/verification record: `docs\m3-interior.md`. Next milestone: **M4 signature rooms**
+  on the deck grid, then **M5 turbolift datapack logic**.
+- **Earlier 2026-12-30 — M2 complete: exterior shell.** `exterior.py` built on the untouched
+  M1 geometry (`ship.py`, exposing `build_silhouette_parts()` for per-block part labels) and
+  wrote the M2 world into `build\starblock` (288,081 blocks, 138 chunks, exact confirmed
+  envelope **305 × 71 × 141**). Features: symmetric white/quartz/light-gray/gray aztec
+  plating; blocky windows with `pearlescent_froglight` lit panes and black dark panes;
+  `NCC-1701-A` registry on the saucer underside and both nacelle flanks; recessed
+  blue-glowing deflector dish; blue inboard warp grilles over `sea_lantern`; red/orange
+  bussard caps; red/orange impulse vents; bridge viewport band; lower sensor dome glow; stern
+  shuttlebay hatch; port red / starboard lime / bow and tail white nav lights. Verified:
+  **35/35** unit tests, **70/70** RCON block assertions via `tools\verify_m2.py` (historical
+  gate, run against a `--m2` world), no server-log block/palette errors, and 14
+  `renders\m2-*.png` review renders inspected. Design/verification record:
+  `docs\m2-exterior.md`.
 - **Earlier 2026-12-30 — M1 complete: primitive silhouette.** `ship.py` builds the solid
   Enterprise-A refit silhouette (saucer, bridge/lower domes, swept neck, teardrop secondary
   hull with deflector face, swept pylons, inboard nacelles) in three concrete tones;

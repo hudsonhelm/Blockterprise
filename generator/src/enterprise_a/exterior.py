@@ -770,6 +770,7 @@ def build_exterior(params: SilhouetteParams | None = None, *, name: str = "Starb
 
 
 __all__ = [
+    "AIR",
     "EXTERIOR_PALETTE",
     "REGISTRY_TEXT",
     "Shell",
