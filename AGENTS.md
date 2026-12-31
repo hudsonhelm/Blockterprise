@@ -132,6 +132,8 @@ Blockterprise/
   does not support this repository's hash algorithm". Do not re-init as sha1.
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
+- **No milestone is complete until GitHub is up to date:** commit all milestone work and push
+  to `origin/main`, then confirm `git status -sb` shows no ahead/behind divergence.
 
 ## Toolchain and commands (M5, verified 2026-12-31)
 
