@@ -83,6 +83,12 @@ and [`m2-exterior.md`](m2-exterior.md) for the M2 exterior shell built on top of
 | Trunk | `16..17` | `-1..0` | `X = 18` (+X) | 2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50 |
 | Saucer / bridge | `81..82` | `-1..0` | `X = 80` (−X) | 42, 46, 50, 54, 58, 62 |
 
+> **Stop layout note (2026-12-31):** these are the current M3/M4.1 stops. The user has chosen
+> **Option A** for M5 (teleport into an aligned sealed car at the selected destination) and
+> plans to add stops at new locations and relocate some existing stops in a later iteration.
+> M5 must therefore derive shaft carving, doorways, floor glyphs, call buttons and datapack
+> stop/target coordinates from a single stop/shaft table rather than hardcoding them.
+
 - **Protected exterior set (M4.1):** all **59,249** M2 blocks with an air neighbour plus all
   blocks in decorative glass/glow states are never modified by the interior/rooms passes.
   (The historical M3 figure was 60,245 before the M4.1 exterior revisions and livery removal

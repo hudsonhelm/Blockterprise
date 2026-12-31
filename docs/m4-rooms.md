@@ -252,5 +252,8 @@ explicit interior camera positions, 800×500 at 64 spp, and inspected.
 
 ## Next
 
-**M5 — turbolift datapack logic** in vanilla Java: call buttons/deck selector, reliable
-deck-to-deck travel, doors/indicators and RCON tests for every stop pair.
+**M5 — turbolift datapack logic** in vanilla Java: **Option A** confirmed by the user
+2026-12-31 — call buttons/deck selector, reliable teleport into an aligned sealed car at the
+destination (no animated travel through the shaft), doors/indicator and RCON tests for every
+stop pair. Keep shaft/stop definitions in one table so the user can add stops at new
+locations and relocate existing stops in a later iteration.

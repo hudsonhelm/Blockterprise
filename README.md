@@ -67,8 +67,9 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
 - **Earlier — M0 complete:** toolchain pinned to Minecraft Java **26.4.1** (DataVersion 5141),
   Java 25, official server jar, Chunky 2.5.0-SNAPSHOT.497.gfd83072; direct Anvil void-world
   writer verified.
-- **Next:** M5 — turbolift datapack logic in vanilla Java (not started), then M6 — packaging
-  and handoff.
+- **Next:** M5 — turbolift datapack logic in vanilla Java (not started; **Option A**
+  teleport-to-aligned-car selected 2026-12-31, with a data-driven stop table so stops can be
+  added/relocated later), then M6 — packaging and handoff.
 
 World name **Starblock** is locked; the M4.1 deliverable is in `build/starblock`, and the
 current build has been imported as `%APPDATA%\.minecraft\saves\Starblock 12-31.1` with

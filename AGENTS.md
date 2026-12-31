@@ -25,7 +25,7 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
 | Mods | None — target world must open in **vanilla Java** |
 | World style | Creative; flat grass/dirt/stone terrain platform at Y = -20..-24 under the ship; no natural terrain |
 | First interior pass | 4-block floor-to-floor deck grid; rough signature rooms, rest placeholder shells |
-| Turbolifts | Vanilla datapack; shafts/stops carved in initial build, logic in a later pass |
+| Turbolifts | Vanilla datapack; **Option A (teleport into aligned sealed car at destination) chosen by the user 2026-12-31**; shafts/stops carved by generator, logic is M5; user plans to add/relocate stops later, so keep stop/shaft definitions table-driven |
 | Repository | `hudsonhelm/Blockterprise` on GitHub, branch `main` |
 
 ## Conventions
@@ -67,6 +67,15 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   remains **305 x 71 x 141** (filter `y >= 0`). Details and
   remaining defects: [`docs/m4-rooms.md`](docs/m4-rooms.md) and
   [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md).
+- **Turbolift mechanic (decided with user 2026-12-31; final for M5):** **Option A** —
+  selecting a deck teleports the player into an aligned sealed car at the destination,
+  preserving facing, with call buttons, doors and a deck indicator. It is intentionally a
+  teleport illusion, not physical travel through the shaft. The user intends to **add stops
+  in new locations and relocate some existing stops in a later iteration**, so M5 must define
+  shafts/stops in one table and generate shaft carving, doorways, floor glyphs, call buttons
+  and datapack coordinates from it (no hardcoded stop coordinates in `.mcfunction` files).
+  Stop changes are deferred until after the M5 baseline is proven; moving them requires
+  updating the generator plus `verify_m3.py`/`verify_m4.py` probes and importing a new save.
 - **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md),
   [`docs/m3-interior.md`](docs/m3-interior.md) and [`docs/m4-rooms.md`](docs/m4-rooms.md):
   M2 exterior, M3 corridor/shaft palette, plus M4/M4.1 plain and partial states (concrete,
@@ -180,7 +189,9 @@ Blockterprise/
   corridors, stairs, shuttlebay, taller nacelle interior, livery-free exterior/nacelle/
   underside/torpedo and full-platform terrain overview) inspected; remaining
   defects and defaults recorded in `docs/m4-review-fixes.md` and `docs/m4-rooms.md`.
-  Next milestone: **M5 turbolift datapack logic** (not started).
+  Next milestone: **M5 turbolift datapack logic** (not started; Option A teleport-to-car
+  confirmed 2026-12-31; keep stop table data-driven for the later stop-addition/relocation
+  iteration).
 - **2026-12-30 — M4 complete: rough signature rooms.** Repo at `D:\Projects\Blockterprise`,
   remote `https://github.com/hudsonhelm/Blockterprise` (`main`, SHA-256 object format).
   `rooms.py` builds on `build_interior_context()` from `interior.py` and writes the M4 world
