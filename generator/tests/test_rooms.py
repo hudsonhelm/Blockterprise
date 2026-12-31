@@ -48,6 +48,7 @@ from enterprise_a.rooms import (
     NACELLE_INTERIOR_Y,
     NACELLE_INTERIOR_Z,
     PARTIAL_STATES,
+    Q_STAIR,
     RED_CONCRETE,
     ROOMS,
     ROOMS_PALETTE,
@@ -690,14 +691,12 @@ def test_conference_room_details(ctx):
                 assert state == LIGHT_BLUE
             else:
                 assert state in PARTIAL_STATES
-    chairs = [
-        (x, z)
-        for x, z in list((x, 5) for x in (67, 69, 71, 73))
-        + list((x, 9) for x in (67, 69, 71, 73))
-        + [(65, 7), (75, 7)]
-        if world.get_block(x, 59, z) in PARTIAL_STATES
-    ]
-    assert len(chairs) == 10
+    # Chair backrests face away from the table, so the seats face inward.
+    for x in (67, 69, 71, 73):
+        assert world.get_block(x, 59, 5) == Q_STAIR["north"]
+        assert world.get_block(x, 59, 9) == Q_STAIR["south"]
+    assert world.get_block(65, 59, 7) == Q_STAIR["west"]
+    assert world.get_block(75, 59, 7) == Q_STAIR["east"]
     for x in range(66, 75):
         assert world.get_block(x, 61, 13) == BLACK
     assert world.get_block(70, 60, 13) == SEA

@@ -208,14 +208,21 @@ rewrite of `rooms.py`/`test_rooms.py`; the commit messages state what each group
   `(59, 61)` to `(59, 62)` and the flush `sea_lantern` ceiling lamps moved from `Y 62` to
   `Y 63` in `rooms.py`; tests/probes updated and `renders/m4-nacelle-interior.png`
   re-rendered.
-- **Current default world after both requests:** **592,198 blocks** = **166,773 ship** in
+- **Turn the conference-room chairs inward:** Minecraft stair `facing` is the tall/backrest
+  side; the ten table chairs had their backs toward the table and faced outward. Swapped the
+  facings in `build_conference_room` (`rooms.py`) so north/south rows use `north`/`south`
+  and the end chairs use `west`/`east`, putting all seats facing the table. `test_rooms.py`
+  now asserts each exact stair state and `verify_m4.py` probes expect the corrected facings;
+  `renders/m4-conference-room.png` was re-rendered from a far-corner camera that shows the
+  inward-facing arrangement (the old camera sat on the new north backrest row).
+- **Current default world after these requests:** **592,198 blocks** = **166,773 ship** in
   the unchanged **305 × 71 × 141** envelope + **425,425 terrain**; 350 chunks, 41 states,
   protected M2 set **59,249** with 0 protected blocks changed. Verified: **92/92** unit
   tests; `verify_m4.py` 2,191/2,191; `verify_m3.py` 1,190/1,190 on `--m3`;
   `verify_m2.py` 72/72 on `--m2`; `verify_m1.py` 25/25 on `--m1`. Updated renders:
   `m4-exterior-side.png`, `m4-exterior-bow.png`, `m4-nacelle-after.png`,
-  `m4-registry-underside.png` (M2 world, livery-free underside) and
-  `m4-nacelle-interior.png`.
+  `m4-registry-underside.png` (M2 world, livery-free underside),
+  `m4-nacelle-interior.png` and `m4-conference-room.png`.
 
 ### Defaults used
 

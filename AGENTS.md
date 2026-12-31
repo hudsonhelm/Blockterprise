@@ -149,7 +149,7 @@ Blockterprise/
 ## Current status
 
 - **2026-12-31 — M4.1 complete: review fixes (items 1-10) + user requests; post-review
-  livery removal and taller nacelle ceiling.** Default
+  livery removal, taller nacelle ceiling and inward-facing conference chairs.** Default
   `build\starblock`: 592,198 blocks (166,773 ship blocks in the unchanged **305 x 71 x 141**
   envelope + 425,425 terrain blocks on the `Y = -20` grass platform, `X -192..192`,
   `Z -110..110`, whole-world bbox `x[-192..192], y[-24..70], z[-110..110]`), 350 chunks,
@@ -164,8 +164,9 @@ Blockterprise/
   lit nacelle interiors raised to 4 clear blocks (`Y 59..62`, ceiling lamps at `Y 63`),
   hull smoothing slabs on pylon/saucer/hull (no old livery exclusion box; underside windows
   and slabs resume there), nacelle superellipse 2.4 + blue bussards + cited references,
-  shared log-scan false-alarm fix, and **removal of the `NCC-1701-A` livery lettering** so
-  the saucer underside and both nacelle flanks blend into continuous aztec plating.
+  shared log-scan false-alarm fix, **removal of the `NCC-1701-A` livery lettering** so
+  the saucer underside and both nacelle flanks blend into continuous aztec plating, and
+  conference-room chairs turned to face the table (backrests away from it).
   Verified: **92/92** unit tests, **2,191/2,191**
   `verify_m4.py`, **1,190/1,190** `verify_m3.py` (M3 world), **72/72** `verify_m2.py` (M2
   world), **25/25** `verify_m1.py` (M1 world), all with no block/palette log errors.

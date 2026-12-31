@@ -551,10 +551,10 @@ def build_checks() -> list[Check]:
     add("conference table display glow c", 71, 59, 7, S)
     add("conference table display blue b", 72, 59, 7, LB)
     for x in (67, 69, 71, 73):
-        add(f"conference chair north x={x}", x, 59, 5, q_stair("south"))
-        add(f"conference chair south x={x}", x, 59, 9, q_stair("north"))
-    add("conference end chair a", 65, 59, 7, q_stair("east"))
-    add("conference end chair b", 75, 59, 7, q_stair("west"))
+        add(f"conference chair north x={x}", x, 59, 5, q_stair("north"))
+        add(f"conference chair south x={x}", x, 59, 9, q_stair("south"))
+    add("conference end chair a", 65, 59, 7, q_stair("west"))
+    add("conference end chair b", 75, 59, 7, q_stair("east"))
     for x in range(66, 75):
         add(f"conference display frame x={x}", x, 61, 13, K)
     add("conference display frame side a", 66, 60, 13, K)

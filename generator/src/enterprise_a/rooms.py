@@ -1007,11 +1007,12 @@ def build_conference_room(
                 place(world, protected, x, f + 1, z, SEA if x in (69, 70, 71) else LIGHT_BLUE)
 
     # Ten stair chairs around the table (4 per long side, 1 at each end).
+    # Stair `facing` is the tall/backrest side, so backs sit away from the table.
     for x in (67, 69, 71, 73):
-        place(world, protected, x, f + 1, 5, Q_STAIR["south"])
-        place(world, protected, x, f + 1, 9, Q_STAIR["north"])
-    place(world, protected, 65, f + 1, 7, Q_STAIR["east"])
-    place(world, protected, 75, f + 1, 7, Q_STAIR["west"])
+        place(world, protected, x, f + 1, 5, Q_STAIR["north"])
+        place(world, protected, x, f + 1, 9, Q_STAIR["south"])
+    place(world, protected, 65, f + 1, 7, Q_STAIR["west"])
+    place(world, protected, 75, f + 1, 7, Q_STAIR["east"])
 
     for x in range(66, 75):
         place(world, protected, x, f + 3, 13, BLACK)

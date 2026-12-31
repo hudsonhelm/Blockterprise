@@ -228,7 +228,7 @@ explicit interior camera positions, 800×500 at 64 spp, and inspected.
 | `renders/m4-crew-quarters.png` | `--pos 70.5 52.6 4.5 --target 64.0 51.8 8.8 --fov 82` | Sample crew quarters: blue rug, two bunk units, desk/terminal, lockers and warm lit viewport panel. |
 | `renders/m4-cargo-bay.png` | `--pos 24.5 12.6 2.2 --target 24.8 12.0 9.0 --fov 84` | Cargo bay from the doorway: hazard floor border, stacked crates/container and industrial ceiling lights. |
 | `renders/m4-ready-room.png` | `--pos 67.5 60.6 -3.2 --target 68 60.0 -10 --fov 84` | Ready room: desk and glowing terminal, bookcase wall with display, lit viewport and couch. |
-| `renders/m4-conference-room.png` | `--pos 65.8 60.6 5.0 --target 71.5 60.0 10.2 --fov 82` | Conference/briefing room: long display table, ten blue chairs and large wall display. |
+| `renders/m4-conference-room.png` | `--pos 76.0 60.8 11.5 --target 69.8 59.8 7.0 --fov 80` | Conference/briefing room from the far corner: long display table, ten inward-facing blue chairs and large wall display. |
 | `renders/m4-engineering-lower.png` | `--pos 22.0 20.6 3.4 --target 22.0 20.9 8.5 --fov 86` | Main engineering lower deck: glowing warp core column, hazard ring, console bank and catwalk above. |
 | `renders/m4-engineering-catwalk.png` | `--pos 21.5 24.6 2.4 --target 22 24.0 9.5 --fov 82` | Main engineering upper catwalk: iron walkway around the open core slots, glass railing, warp core and upper wall display. |
 | `renders/m4-shuttlebay.png` | `--pos -38.2 16.6 2.3 --target -46 17.2 0 --fov 88` | Shuttlebay from the branch-corridor doorway: two-deck-high hangar, marked landing pad with rough shuttlecraft, hazard-banded walls and ceiling lights. |
