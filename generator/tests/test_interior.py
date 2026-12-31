@@ -17,11 +17,13 @@ from enterprise_a.interior import (
     SHAFT_TRUNK,
     SHAFT_WALL,
     STOP_LIGHT,
+    CORRIDOR_LIGHT,
     STOP_MARKER,
     build_interior,
     compute_corridors,
     compute_deck_footprints,
     compute_protected,
+    corridor_wall_cells,
 )
 from enterprise_a.ship import (
     BEAM,
@@ -42,6 +44,7 @@ SLAB_STATES = {
     CORRIDOR_FLOOR,
     STOP_MARKER,
     STOP_LIGHT,
+    CORRIDOR_LIGHT,
     SHAFT_WALL,
     SHAFT_CAP,
 }
@@ -56,6 +59,7 @@ def ctx():
     _m1, parts = build_silhouette_parts()
     footprints = compute_deck_footprints(m2_blocks, parts, protected)
     corridors = compute_corridors(footprints)
+    walls = corridor_wall_cells(footprints, corridors)
     return {
         "m2_blocks": m2_blocks,
         "m2": m2,
@@ -64,6 +68,7 @@ def ctx():
         "parts": parts,
         "footprints": footprints,
         "corridors": corridors,
+        "walls": walls,
     }
 
 
@@ -101,7 +106,7 @@ def test_m2_exterior_surface_and_glow_blocks_unchanged(ctx):
     assert len(removed) > 100_000
     changed = [k for k in protected if blocks.get(k) != m2_blocks[k]]
     assert not changed, f"{len(changed)} protected exterior blocks changed, e.g. {changed[:5]}"
-    assert len(protected) > 60_000
+    assert len(protected) > 59_000
     assert not (removed & protected)
 
 
@@ -127,7 +132,8 @@ def test_m3_palette_adds_only_yellow_concrete(ctx):
     assert m3_states <= m2_states | INTERIOR_PALETTE
     counts = block_stats(ctx["world"])["by_state"]
     assert counts[STOP_MARKER] == 116
-    assert counts[STOP_LIGHT] > 1_100
+    assert counts[STOP_LIGHT] > 400
+    assert counts[CORRIDOR_LIGHT] > 250
     assert counts[DECK_FLOOR] > 50_000
     assert counts[CORRIDOR_FLOOR] > 3_000
     assert counts[SHAFT_WALL] > 10_000
@@ -146,11 +152,17 @@ def test_deck_shells_carve_three_clear_blocks_and_slabs(ctx):
     world = ctx["world"]
     protected = ctx["protected"]
     footprints = ctx["footprints"]
+    walls = ctx["walls"]
+    wall_states = {"minecraft:gray_concrete", "minecraft:white_concrete", "minecraft:light_gray_concrete"}
     for f in DECK_LEVELS:
+        wall_cells = walls[f]
         for x, z in footprints[f]:
             for y in (f + 1, f + 2, f + 3):
                 state = world.get_block(x, y, z)
-                assert state in {AIR, SHAFT_WALL, STOP_MARKER, STOP_LIGHT}, (
+                allowed = {AIR, SHAFT_WALL, STOP_MARKER, STOP_LIGHT}
+                if (x, z) in wall_cells:
+                    allowed |= wall_states
+                assert state in allowed, (
                     f"unexpected clear-layer block at {(x, y, z)}: {state}"
                 )
             for slab_y in (f, f + DECK_SPACING):
@@ -200,17 +212,17 @@ def test_corridors_are_walkable_with_three_block_headroom(ctx):
                     f"corridor blocked at {(x, y, z)}: {world.get_block(x, y, z)}"
                 )
             if (x, f, z) not in protected:
-                # STOP_LIGHT tiles are ceiling lights of the deck below (the
+                # CORRIDOR_LIGHT tiles are ceiling lights of the deck below (the
                 # same block is this deck's floor); STOP_MARKER is a threshold.
-                assert world.get_block(x, f, z) in {CORRIDOR_FLOOR, STOP_MARKER, STOP_LIGHT}
+                assert world.get_block(x, f, z) in {CORRIDOR_FLOOR, STOP_MARKER, CORRIDOR_LIGHT}
         applied_lights = 0
         for x, y, z in light_cells:
             if (x, y, z) in protected:
                 continue
             state = world.get_block(x, y, z)
             # A stop threshold slab of the deck above may override a light.
-            assert state in {STOP_LIGHT, STOP_MARKER}, f"corridor light missing at {(x, y, z)}"
-            if state == STOP_LIGHT:
+            assert state in {CORRIDOR_LIGHT, STOP_MARKER}, f"corridor light missing at {(x, y, z)}"
+            if state == CORRIDOR_LIGHT:
                 applied_lights += 1
         assert applied_lights >= 1, f"deck {f} has no corridor ceiling light"
 
@@ -225,6 +237,7 @@ def test_deck_50_corridor_connects_both_shafts(ctx):
         assert ctx["world"].get_block(x, 50, -1) in {
             CORRIDOR_FLOOR,
             STOP_LIGHT,
+    CORRIDOR_LIGHT,
         }
         assert ctx["world"].get_block(x, 51, -1) == AIR
         assert ctx["world"].get_block(x, 52, -1) == AIR

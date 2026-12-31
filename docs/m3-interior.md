@@ -1,7 +1,22 @@
 # M3 — Decks, corridors & turbolift shafts (Enterprise-A refit)
 
-**Status:** complete 2026-12-30. Unit tests, headless-server RCON assertions and all review
-renders pass on the final build.
+**Status:** complete 2026-12-30; extended in M4.1 (2026-12-31). Unit tests, headless-server
+RCON assertions and all review renders pass on the final build.
+
+> **M4.1 update (2026-12-31) — corridor walls & protected-set figure.** Review item 2 added
+> walled corridors to `interior.py`: `corridor_wall_cells()` computes side-wall cells at
+> `Z = 1` and `Z = -2` (plus end-cap cells at the run ends) for every deck except the bridge
+> deck 62, leaving openings at shaft stops/doors, room doorways and the deck-14 branch
+> connector. The M4 pass cuts room doorways into those walls. `build_shafts(world, protected)`
+> was factored out and is re-run after rooms/stairs so shafts, yellow jambs/thresholds and
+> stop markers always win. Current `--m3` world: **175,789 blocks**, 138 chunks, **17 states**
+> (includes the M4.1 hull-smoothing slab states and corridor walls), ship bbox unchanged
+> **305 × 71 × 141**, protected set **59,246** (recomputed after the M4.1 exterior revisions;
+> 0 protected blocks changed by rooms). `tools/verify_m3.py` now runs **1,190/1,190**
+> assertions and passes (shared log scan ignores only the known OSHI Win32 `0x00000057 (87)`
+> exception; other exceptions still fail). The tables below remain the historical M3 record;
+> the M4 corridor render is `renders/m4-corridor-wall.png` (the old `m3-*.png` renders were
+> captured before side walls were added).
 
 M3 is the first interior pass on top of the unchanged **M2 exterior shell**
 ([`m2-exterior.md`](m2-exterior.md)): a global **4-block deck grid** (16 decks, floor slabs at
@@ -15,7 +30,7 @@ turbolift datapack logic is M5.
 
 | File | Purpose |
 |---|---|
-| `generator/src/enterprise_a/interior.py` | M3 interior pass: `build_interior()`, `Shaft`, `SHAFTS` (`SHAFT_TRUNK`, `SHAFT_SAUCER`), `DECK_LEVELS`, `INTERIOR_PALETTE`, `compute_protected()`, `compute_deck_footprints()`, `compute_corridors()` |
+| `generator/src/enterprise_a/interior.py` | M3 interior pass: `build_interior()`, `Shaft`, `SHAFTS` (`SHAFT_TRUNK`, `SHAFT_SAUCER`), `DECK_LEVELS`, `INTERIOR_PALETTE`, `compute_protected()`, `compute_deck_footprints()`, `compute_corridors()`; **M4.1 adds** `corridor_wall_cells()` and `build_shafts()` |
 | `generator/src/enterprise_a/exterior.py` | M2 shell unchanged; only `AIR` re-exported in `__all__` for `interior.py` |
 | `generator/src/enterprise_a/starblock.py` | CLI: default now writes the **M3** world into `build/starblock`; new `--m2` writes the exterior-only M2 world (historical `verify_m2.py` target); `--m1` still writes the plain M1 silhouette |
 | `generator/tests/test_interior.py` | 13 M3 tests: envelope, M2 surface/glow preservation, deck shells, corridors, shafts, stop markers, part scope |

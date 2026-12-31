@@ -46,6 +46,7 @@ from .exterior import (
     RED,
     SEA,
     LIT,
+    WHITE,
     NEIGHBORS,
     build_exterior,
 )
@@ -72,7 +73,8 @@ CORRIDOR_FLOOR = GRAY  # gray_concrete marked corridor paths
 SHAFT_WALL = LIGHT_GRAY  # light_gray_concrete sealed shaft walls
 SHAFT_CAP = GRAY  # gray_concrete shaft top cap
 STOP_MARKER = "minecraft:yellow_concrete"  # door jamb + threshold stop markers
-STOP_LIGHT = SEA  # sea_lantern door lintel marker / corridor ceiling light
+STOP_LIGHT = SEA  # sea_lantern door lintel marker
+CORRIDOR_LIGHT = LIT  # pearlescent froglight ceiling light (brighter in renders)
 
 INTERIOR_PALETTE = frozenset(
     {
@@ -82,6 +84,7 @@ INTERIOR_PALETTE = frozenset(
         SHAFT_CAP,
         STOP_MARKER,
         STOP_LIGHT,
+        CORRIDOR_LIGHT,
     }
 )
 
@@ -294,12 +297,47 @@ def compute_corridors(
                 for z in CORRIDOR_Z:
                     floor_cells.add((x, z))
             for index, x in enumerate(range(lo, hi + 1)):
-                if index % 4 == 2:
-                    z = CORRIDOR_Z[0] if (index // 4) % 2 == 0 else CORRIDOR_Z[1]
+                if index % 2 == 0:
+                    if index % 4 == 2:
+                        z = CORRIDOR_Z[0] if (index // 4) % 2 == 0 else CORRIDOR_Z[1]
+                    else:
+                        z = CORRIDOR_Z[1] if (index // 4) % 2 == 0 else CORRIDOR_Z[0]
                     light_cells.add((x, f + DECK_SPACING, z))
         layout[f] = (frozenset(floor_cells), frozenset(light_cells))
     return layout
 
+
+
+def corridor_wall_cells(
+    footprints: dict[int, frozenset[tuple[int, int]]],
+    corridors: dict[int, tuple[frozenset[tuple[int, int]], frozenset[tuple[int, int, int]]]],
+) -> dict[int, set[tuple[int, int]]]:
+    """Side-wall and end-cap (x, z) cells for each deck's 2-wide corridor."""
+    walls: dict[int, set[tuple[int, int]]] = {}
+    door_cells = {
+        (x, y, z) for shaft in SHAFTS for f in shaft.stops for (x, y, z) in shaft.door_cells(f)
+    }
+    for f, (floor_cells, _lights) in corridors.items():
+        cells = footprints[f]
+        wall: set[tuple[int, int]] = set()
+        if f == 62:  # bridge deck is a room, not a walled corridor
+            walls[f] = wall
+            continue
+        for x, z in floor_cells:
+            for wz in (-2, 1):
+                if (x, wz) in cells:
+                    wall.add((x, wz))
+        if floor_cells:
+            xs = [x for x, _z in floor_cells]
+            lo, hi = min(xs), max(xs)
+            for ex in (lo - 1, hi + 1):
+                for z in CORRIDOR_Z:
+                    if (ex, z) in cells and not any(
+                        (ex, f + dy, z) in door_cells for dy in (1, 2, 3)
+                    ):
+                        wall.add((ex, z))
+        walls[f] = wall
+    return walls
 
 def _build_shaft(world: World, shaft: Shaft, protected: set[tuple[int, int, int]]) -> None:
     inner = shaft.interior_cells()
@@ -339,6 +377,12 @@ def _build_shaft(world: World, shaft: Shaft, protected: set[tuple[int, int, int]
         for x, z in shaft.threshold_cells():
             if (x, f, z) not in protected:
                 world.set_block(x, f, z, STOP_MARKER)
+
+
+def build_shafts(world: World, protected: set[tuple[int, int, int]]) -> None:
+    """(Re)build both turbolift shafts, stopping rooms from overwriting them."""
+    for shaft in SHAFTS:
+        _build_shaft(world, shaft, protected)
 
 
 def build_interior_context(
@@ -386,7 +430,18 @@ def build_interior_context(
         for x, y, z in light_cells:
             key = (x, y, z)
             if key in world.blocks and key not in protected:
-                world.set_block(x, y, z, STOP_LIGHT)
+                world.set_block(x, y, z, CORRIDOR_LIGHT)
+
+    # 2b. Turn each corridor strip into a proper walled corridor.  Room walls
+    #     and doorways built by the M4 pass later cut their own openings.
+    walls = corridor_wall_cells(footprints, corridors)
+    for f, wall_cells in walls.items():
+        for x, z in wall_cells:
+            for dy, state in ((1, GRAY), (2, WHITE), (3, LIGHT_GRAY)):
+                key = (x, f + dy, z)
+                if key in protected or key not in m2_blocks:
+                    continue
+                world.set_block(*key, state)
 
     # 3. Build the two vertical turbolift shafts (doors/markers on top).
     for shaft in SHAFTS:
@@ -410,6 +465,7 @@ __all__ = [
     "CARVE_PARTS",
     "CLEAR_HEIGHT",
     "CORRIDOR_FLOOR",
+    "CORRIDOR_LIGHT",
     "CORRIDOR_Z",
     "DECK_FLOOR",
     "DECK_LEVELS",
@@ -425,7 +481,9 @@ __all__ = [
     "Shaft",
     "build_interior",
     "build_interior_context",
+    "build_shafts",
     "compute_corridors",
+    "corridor_wall_cells",
     "compute_deck_footprints",
     "compute_protected",
 ]
