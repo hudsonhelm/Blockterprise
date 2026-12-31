@@ -15,10 +15,14 @@ Coordinate convention (confirmed with the user 2026-12-30, recorded in
 * Z is the port/starboard axis, mirrored around Z = 0.  Overall Z extent is
   -70..+70 (141 blocks = the saucer diameter / beam).
 
-All profiles below were measured from the public orthographic reference
-drawings (side, top and front) and scaled to the 305 x 71 x 141 envelope; see
-``docs/m1-silhouette.md``.  The shape is solid for M1; hollowing decks and
-interiors happens in M3.
+The dimensional profiles were originally scaled to the 305 x 71 x 141 envelope
+from public fan orthographic drawings (the exact M1 sheets were not recorded in
+the repository; see ``docs/m1-silhouette.md`` for the citation record).  Refit
+details are checked against the FSD Enterprise refit reference
+(http://fsd.trekships.org/enterprise/1701-refit.html) and the Roddenberry
+Archive 2271 refit page
+(https://roddenberry.x.io/2271-uss-enterprise-ncc-1701-major-refit/).  The
+shape is solid for M1; hollowing decks and interiors happens in M3.
 """
 
 from __future__ import annotations
@@ -170,7 +174,7 @@ NACELLE_AFT_TAPER = 0.72
 NACELLE_FRONT_TAPER_LEN = 7
 NACELLE_FRONT_RISE = 10.2  # bottom rises toward the bow cap
 NACELLE_FRONT_TOP_DROP = 1.0
-NACELLE_SUPERELLIPSE = 4.0
+NACELLE_SUPERELLIPSE = 2.4
 
 
 @dataclass(frozen=True)
@@ -259,6 +263,43 @@ def _add_neck(w: World, p: SilhouetteParams) -> None:
         for x in range(int(math.floor(xc - hc)), int(math.ceil(xc + hc)) + 1):
             for z in range(-int(math.ceil(hz)), int(math.ceil(hz)) + 1):
                 if _superellipse2(x - xc, z, hc, hz, p.neck_power):
+                    w.set_block(x, y, z, HULL_SECONDARY)
+
+
+TORPEDO_X_MIN, TORPEDO_X_MAX = 29, 35
+TORPEDO_Z_HALF = 4
+# Flat-roofed housing profile rising toward the neck; a solid lintel at
+# y=30 frames the two 2x2 forward tube mouths in the x=35 face.
+TORPEDO_TOP_Y = {29: 32, 30: 32, 31: 31, 32: 31, 33: 30, 34: 30, 35: 30}
+TORPEDO_MOUTH_Z = frozenset({-3, -2, 2, 3})
+
+
+def _hull_top_y(x: int, z: int) -> int | None:
+    """Topmost secondary-hull block y at (x, z), or None outside the hull."""
+    rz = _interp(HULL_RZ_PROFILE, x)
+    if rz <= 0.0 or abs(z) >= rz:
+        return None
+    top = HULL_AXIS_Y + rz * math.sqrt(max(0.0, 1.0 - (z / rz) ** 2))
+    return int(math.floor(top))
+
+
+def _add_torpedo(w: World, p: SilhouetteParams) -> None:
+    """Raised photon-torpedo bay at the forward base of the dorsal neck.
+
+    The refit launcher sits on the forward secondary-hull top just ahead of
+    the neck leading edge and fires forward (+X) through two recessed tubes.
+    """
+    for x in range(TORPEDO_X_MIN, TORPEDO_X_MAX + 1):
+        top = TORPEDO_TOP_Y[x]
+        for z in range(-TORPEDO_Z_HALF, TORPEDO_Z_HALF + 1):
+            base = _hull_top_y(x, z)
+            if base is None:
+                continue
+            for y in range(base + 1, top + 1):
+                # Leave two framed 2x2 tube mouths open in the forward face.
+                if x == TORPEDO_X_MAX and y in (28, 29) and z in TORPEDO_MOUTH_Z:
+                    continue
+                if w.get_block(x, y, z) == "minecraft:air":
                     w.set_block(x, y, z, HULL_SECONDARY)
 
 
@@ -436,6 +477,7 @@ def build_silhouette_parts(
         ("neck", _add_neck),
         ("pylon", _add_pylons),
         ("hull", _add_secondary_hull),
+        ("torpedo", _add_torpedo),
         ("nacelle", _add_nacelles),
         ("saucer", _add_saucer),
         ("domes", _add_domes),

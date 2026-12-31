@@ -14,6 +14,10 @@ from enterprise_a.exterior import (
     QUARTZ,
     RED,
     REGISTRY_TEXT,
+    REGISTRY_UNDERSIDE_X0,
+    REGISTRY_UNDERSIDE_X1,
+    REGISTRY_UNDERSIDE_Z0,
+    REGISTRY_UNDERSIDE_Z1,
     SEA,
     WHITE,
     build_exterior,
@@ -89,6 +93,36 @@ def test_air_boundaries_preserved(world):
     assert world.get_block(0, 16, 17) == AIR
 
 
+def test_torpedo_bay_two_forward_tubes(world):
+    from enterprise_a.ship import TORPEDO_MOUTH_Z, TORPEDO_X_MAX
+
+    # Raised launcher housing on the forward hull top, with a solid roof and
+    # a framed forward plate at x = TORPEDO_X_MAX (35).
+    assert world.get_block(33, 30, 0) != AIR
+    assert world.get_block(35, 30, 0) == GRAY
+    for z in range(-4, 5):
+        assert world.get_block(35, 30, z) != AIR, f"missing torpedo lintel at z={z}"
+    for z in (-4, -1, 0, 1, 4):
+        assert world.get_block(35, 28, z) == LIGHT_GRAY
+        assert world.get_block(35, 29, z) == LIGHT_GRAY
+
+    # Two separate framed 2x2 dark tube recesses, one on each side.
+    for z in TORPEDO_MOUTH_Z:
+        for y in (28, 29):
+            assert world.get_block(TORPEDO_X_MAX, y, z) == AIR, (
+                f"torpedo mouth blocked at z={z} y={y}"
+            )
+            assert world.get_block(TORPEDO_X_MAX - 1, y, z) in {BLACK, SEA}
+    for z in (-3, -2, 2, 3):
+        assert world.get_block(TORPEDO_X_MAX - 1, 28, z) == BLACK
+        expected = SEA if z in (-2, 2) else BLACK
+        assert world.get_block(TORPEDO_X_MAX - 1, 29, z) == expected
+    for sign in (1, -1):
+        assert world.get_block(TORPEDO_X_MAX, 28, 2 * sign) == AIR
+        assert world.get_block(TORPEDO_X_MAX, 29, 3 * sign) == AIR
+        assert world.get_block(TORPEDO_X_MAX + 1, 29, 2 * sign) == AIR
+
+
 def test_deflector_dish(world):
     # Concave glow bowl carved into the forward secondary-hull face (X=37).
     assert world.get_block(37, 18, 0) == AIR
@@ -113,12 +147,18 @@ def test_warp_grilles_both_nacelles(world):
 
 
 def test_bussard_collector_caps(world):
-    for z in (49, -49):
-        assert world.get_block(-1, 66, z) == ORANGE
-        assert world.get_block(-2, 66, z) == SEA
-    assert world.get_block(-1, 65, 52) == RED
-    assert world.get_block(-2, 65, 52) == SEA
-    assert world.get_block(-1, 65, -52) == RED
+    # Refit-era blue radiator-grille caps with a light-gray frame.
+    for sign in (1, -1):
+        z0 = 46 * sign
+        z7 = 53 * sign
+        assert world.get_block(-1, 65, z0) == LIGHT_GRAY
+        assert world.get_block(-1, 65, z7) == LIGHT_GRAY
+        assert world.get_block(-1, 67, z0) == LIGHT_GRAY
+        assert world.get_block(-1, 67, z7) == LIGHT_GRAY
+        assert world.get_block(-1, 66, 47 * sign) == BLUE
+        assert world.get_block(-1, 66, 48 * sign) == LIGHT_BLUE
+        assert world.get_block(-2, 66, 49 * sign) == SEA
+        assert world.get_block(-2, 66, 52 * sign) == SEA
     assert world.get_block(0, 66, 49) == AIR
 
 
@@ -158,37 +198,87 @@ def test_windows(world):
     assert lit > 100
 
 
-def test_registry_lettering(world):
+def _registry_targets():
+    """Return (underside_targets, flank_targets) derived from the hull."""
     pixels, width = text_pixels(REGISTRY_TEXT)
-    assert width == 59
-    assert len(pixels) == 118
-    silhouette = build_silhouette().blocks
-
-    # Saucer underside, forward of the lower dome; glyph top row maps to +Z.
-    # The expected Y is the lowest M1 hull block in that column, so a missing
-    # pixel cannot hide behind an unrelated dark window pane.
+    world, parts = build_silhouette_parts()
+    silhouette = world.blocks
+    underside = []
+    flanks = []
     for col, row in pixels:
         x = 90 + col
         z = 3 - row
         ys = [y for y in range(Y_MIN, 58) if (x, y, z) in silhouette]
         assert ys, f"no hull column at col={col} row={row}"
-        y = min(ys)
-        assert world.get_block(x, y, z) == BLACK, (
-            f"missing saucer registry pixel at col={col} row={row} (x={x}, y={y}, z={z})"
-        )
-
-    # Both nacelle outer flanks; port is mirrored in X so it also reads left-to-right.
+        underside.append((x, min(ys), z))
     for side in (1, -1):
         for col, row in pixels:
             x = -110 + (col if side > 0 else width - 1 - col)
             y = 64 - row
-            z = 56 * side
-            assert world.get_block(x, y, z) == BLACK, (
-                f"missing nacelle registry pixel side={side} col={col} row={row}"
-            )
-    # Outside lettering there is no registry ink on the nacelle flank top row.
+            if side > 0:
+                zs = [z for z in range(60, 42, -1) if parts.get((x, y, z)) == "nacelle"]
+                z = zs[0]
+            else:
+                zs = [z for z in range(-60, -42) if parts.get((x, y, z)) == "nacelle"]
+                z = zs[0]
+            flanks.append((side, x, y, z))
+    return underside, flanks
+
+
+def test_registry_lettering(world):
+    pixels, width = text_pixels(REGISTRY_TEXT)
+    assert width == 59
+    assert len(pixels) == 118
+    underside, flanks = _registry_targets()
+
+    # Saucer underside, forward of the lower dome; glyph top row maps to +Z.
+    for x, y, z in underside:
+        assert world.get_block(x, y, z) == BLACK, (
+            f"missing saucer registry pixel at (x={x}, y={y}, z={z})"
+        )
+    # Both nacelle outer flanks; port is mirrored in X so it also reads left-to-right.
+    for side, x, y, z in flanks:
+        assert world.get_block(x, y, z) == BLACK, (
+            f"missing nacelle registry pixel side={side} at (x={x}, y={y}, z={z})"
+        )
+    # Outside lettering there is no registry ink on the outer flaps.
     assert world.get_block(-51, 64, 56) != BLACK
     assert world.get_block(-52, 64, 56) != BLACK
+
+
+def test_registry_underside_box_has_only_plating_and_lettering(world):
+    underside, _flanks = _registry_targets()
+    expected_black = set(underside)
+    plating = {WHITE, QUARTZ, LIGHT_GRAY, GRAY, BLACK}
+    surface: dict[tuple[int, int], tuple[int, str]] = {}
+    for (x, y, z), state in world.blocks.items():
+        if (
+            REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1
+            and REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
+            and y < 58
+        ):
+            assert state in plating, (
+                f"window/detail block inside registry box at {(x, y, z)}: {state}"
+            )
+            if (x, z) not in surface or y < surface[(x, z)][0]:
+                surface[(x, z)] = (y, state)
+    assert surface, "registry box has no hull surface blocks"
+    black_surface = {
+        (x, y, z)
+        for (x, z), (y, state) in surface.items()
+        if state == BLACK
+        for z in (z,)
+    }
+    assert black_surface == expected_black
+    # No glowing window states anywhere inside the box.
+    for state in (LIT, SEA, BLUE, LIGHT_BLUE, RED, LIME):
+        assert all(
+            state != s
+            for (x, y, z), s in world.blocks.items()
+            if REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1
+            and REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
+            and y < 58
+        )
 
 
 def test_nav_lights(world):
@@ -228,20 +318,13 @@ def test_shuttlebay_hatch(world):
 
 def test_overall_z_symmetry_except_lettering_and_nav(world):
     blocks = world.blocks
-    silhouette = build_silhouette().blocks
+    underside, flanks = _registry_targets()
     exceptions: set[tuple[int, int, int]] = set()
-    pixels, width = text_pixels(REGISTRY_TEXT)
     # Lettering and nav lights are the only intentional asymmetries.
-    for side in (1, -1):
-        for col, row in pixels:
-            x = -110 + (col if side > 0 else width - 1 - col)
-            y = 64 - row
-            exceptions.add((x, y, 56 * side))
-            exceptions.add((x, y, -56 * side))
-    for col, row in pixels:
-        x = 90 + col
-        z = 3 - row
-        y = min(y for y in range(Y_MIN, 58) if (x, y, z) in silhouette)
+    for side, x, y, z in flanks:
+        exceptions.add((x, y, z))
+        exceptions.add((x, y, -z))
+    for x, y, z in underside:
         exceptions.add((x, y, z))
         exceptions.add((x, y, -z))
     for z in (70, -70):

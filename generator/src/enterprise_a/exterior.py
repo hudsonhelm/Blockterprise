@@ -31,6 +31,10 @@ import math
 
 from .ship import (
     DEFAULT,
+    TORPEDO_MOUTH_Z,
+    TORPEDO_X_MAX,
+    TORPEDO_X_MIN,
+    TORPEDO_Z_HALF,
     SilhouetteParams,
     block_stats,
     build_silhouette_parts,
@@ -54,6 +58,12 @@ RED = "minecraft:red_stained_glass"
 ORANGE = "minecraft:orange_stained_glass"
 LIME = "minecraft:lime_stained_glass"
 
+# Partial-block hull smoothing slabs (allowed since the 2026-12-30 user decision).
+QUARTZ_SLAB_BOTTOM = "minecraft:smooth_quartz_slab[type=bottom]"
+QUARTZ_SLAB_TOP = "minecraft:smooth_quartz_slab[type=top]"
+STONE_SLAB_BOTTOM = "minecraft:smooth_stone_slab[type=bottom]"
+STONE_SLAB_TOP = "minecraft:smooth_stone_slab[type=top]"
+
 # Palette used by M2 (exports for tests/docs).
 EXTERIOR_PALETTE = frozenset(
     {
@@ -69,6 +79,10 @@ EXTERIOR_PALETTE = frozenset(
         RED,
         ORANGE,
         LIME,
+        QUARTZ_SLAB_BOTTOM,
+        QUARTZ_SLAB_TOP,
+        STONE_SLAB_BOTTOM,
+        STONE_SLAB_TOP,
     }
 )
 
@@ -332,6 +346,51 @@ def _apply_plating(s: Shell) -> None:
 
 
 # ---------------------------------------------------------------------------
+# 1b. Torpedo bay at the forward base of the dorsal neck
+# ---------------------------------------------------------------------------
+def _add_torpedo_bay(s: Shell) -> None:
+    """Skin the raised launcher housing and its two forward-facing tubes.
+
+    The forward plate at ``x = TORPEDO_X_MAX`` frames two separate 2x2 dark
+    recesses (``z = -3..-2`` and ``z = 2..3``, ``y = 28..29``) with light-gray
+    jambs, a centre pier and a solid lintel.  Each recess shows a black back
+    panel at ``x - 1`` with one sea-lantern glow cell inside.
+    """
+    torp_cells = [
+        (x, y, z)
+        for (x, y, z), label in s.parts.items()
+        if label == "torpedo"
+    ]
+    top_y_by_col: dict[tuple[int, int], int] = {}
+    for x, y, z in torp_cells:
+        top_y_by_col[(x, z)] = max(top_y_by_col.get((x, z), y), y)
+
+    # Paint the recess back wall first (overwrites the underlying hull
+    # surface in the lower row as well as the housing blocks above it).
+    back_x = TORPEDO_X_MAX - 1
+    for z in TORPEDO_MOUTH_Z:
+        for y in (28, 29):
+            state = SEA if (y == 29 and z in (-2, 2)) else BLACK
+            s.set(back_x, y, z, state, "torpedo_tube")
+
+    for x, y, z in torp_cells:
+        if x == back_x and y in (28, 29) and z in TORPEDO_MOUTH_Z:
+            continue
+        if not s.exposed(x, y, z):
+            continue
+        if x == TORPEDO_X_MAX:
+            # Light-gray forward plate framing the two dark mouth recesses.
+            state = GRAY if y == 30 else LIGHT_GRAY
+        elif x == back_x:
+            state = LIGHT_GRAY
+        elif y == top_y_by_col.get((x, z)):
+            state = LIGHT_GRAY if (x + abs(z)) % 3 == 0 else WHITE
+        else:
+            state = WHITE if (x + abs(z)) % 4 else LIGHT_GRAY
+        s.set(x, y, z, state, "torpedo")
+
+
+# ---------------------------------------------------------------------------
 # 2. Deflector dish (recessed glowing bowl in the forward secondary hull)
 # ---------------------------------------------------------------------------
 DEFLECTOR_X = 37
@@ -457,6 +516,10 @@ def _add_saucer_windows(s: Shell) -> None:
         s.set(x, y, z, _window_state(slot, 101, 0.48), "window")
 
 
+REGISTRY_UNDERSIDE_X0, REGISTRY_UNDERSIDE_X1 = 89, 149
+REGISTRY_UNDERSIDE_Z0, REGISTRY_UNDERSIDE_Z1 = -4, 4
+
+
 def _saucer_ring_windows(
     s: Shell,
     ring_q: float,
@@ -478,6 +541,11 @@ def _saucer_ring_windows(
                 continue
         else:
             if s.occ(x, y - 1, z):
+                continue
+            # Keep the saucer-underside registry box clear of ring windows.
+            if REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1 and (
+                REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
+            ):
                 continue
         r = math.hypot(x - s.cx, z)
         q = r / s.saucer_r
@@ -593,6 +661,7 @@ def _add_nacelle_grilles(s: Shell) -> None:
 # 7. Bussard collector caps at the nacelle bows
 # ---------------------------------------------------------------------------
 def _add_bussard_caps(s: Shell) -> None:
+    """Refit-era blue radiator-grille nacelle caps with a light-gray frame."""
     for side in (1, -1):
         face: list[tuple[int, int, int]] = []
         for (x, y, z), label in s.parts.items():
@@ -604,11 +673,89 @@ def _add_bussard_caps(s: Shell) -> None:
         zs = [z for _, _, z in face]
         cy = 0.5 * (min(ys) + max(ys))
         cz = 0.5 * (min(zs) + max(zs))
+        min_y, max_y = min(ys), max(ys)
+        min_z, max_z = min(zs), max(zs)
         for x, y, z in face:
-            core = abs(y - cy) <= 1.0 and abs(z - cz) <= 2.0
-            s.set(x, y, z, ORANGE if core else RED, "bussard")
-            if s.occ(x - 1, y, z) and s.part(x - 1, y, z) == "nacelle":
+            border = y in (min_y, max_y) or z in (min_z, max_z)
+            if border:
+                state = LIGHT_GRAY
+            elif (z % 2 == 0):
+                state = LIGHT_BLUE
+            else:
+                state = BLUE
+            s.set(x, y, z, state, "bussard")
+            if state != LIGHT_GRAY and s.occ(x - 1, y, z) and s.part(x - 1, y, z) == "nacelle":
                 s.set(x - 1, y, z, SEA, "bussard_glow")
+
+
+# ---------------------------------------------------------------------------
+# 7b. Partial-block hull smoothing (item 10)
+# ---------------------------------------------------------------------------
+PLATING_STATES = frozenset({WHITE, QUARTZ, LIGHT_GRAY, GRAY})
+SMOOTH_PARTS = frozenset({"pylon", "saucer", "hull"})
+
+
+def _slab_for(state: str, top_side: bool) -> str:
+    if state in (WHITE, QUARTZ):
+        return QUARTZ_SLAB_BOTTOM if top_side else QUARTZ_SLAB_TOP
+    return STONE_SLAB_BOTTOM if top_side else STONE_SLAB_TOP
+
+
+def _plan_hull_slabs(s: Shell) -> list[tuple[int, int, int, str]]:
+    """Plan half-height slabs on top/bottom steps of pylon, saucer and hull.
+
+    Computed from the base plating before windows/lettering so the additions
+    are mirror-symmetric and never overwrite detail blocks.  The registry
+    underside box is kept clear of smoothing slabs.
+    """
+    additions: list[tuple[int, int, int, str]] = []
+    seen: set[tuple[int, int, int]] = set()
+    snapshot = list(s.w.blocks.items())
+    for (x, y, z), state in snapshot:
+        label = s.parts.get((x, y, z))
+        if label not in SMOOTH_PARTS or state not in PLATING_STATES:
+            continue
+        if not s.exposed(x, y, z):
+            continue
+        in_registry_box = (
+            label == "saucer"
+            and REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1
+            and REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
+        )
+
+        def in_torpedo_zone(cx: int, cy: int, cz: int) -> bool:
+            return (
+                TORPEDO_X_MIN <= cx <= TORPEDO_X_MAX
+                and 27 <= cy <= 32
+                and abs(cz) <= TORPEDO_Z_HALF
+            )
+
+        # Top surface: fill half of the air cell above when a horizontal
+        # neighbour column is one block higher.
+        if not s.occ(x, y + 1, z) and y + 1 <= 70 and not in_registry_box:
+            for dx, dz in HORIZONTAL:
+                if s.part(x + dx, y + 1, z + dz) == label and s.occ(x + dx, y + 1, z + dz):
+                    key = (x, y + 1, z)
+                    if key not in seen and not in_torpedo_zone(*key):
+                        seen.add(key)
+                        additions.append((*key, _slab_for(state, True)))
+                    break
+        # Underside: extend half a block down when a neighbour is lower.
+        if not s.occ(x, y - 1, z) and y - 1 >= 0 and not in_registry_box:
+            for dx, dz in HORIZONTAL:
+                if s.part(x + dx, y - 1, z + dz) == label and s.occ(x + dx, y - 1, z + dz):
+                    key = (x, y - 1, z)
+                    if key not in seen and not in_torpedo_zone(*key):
+                        seen.add(key)
+                        additions.append((*key, _slab_for(state, False)))
+                    break
+    return additions
+
+
+def _apply_hull_slabs(s: Shell, additions: list[tuple[int, int, int, str]]) -> None:
+    for x, y, z, state in additions:
+        if not s.occ(x, y, z):
+            s.set(x, y, z, state, "hull_slab")
 
 
 # ---------------------------------------------------------------------------
@@ -753,6 +900,8 @@ def build_exterior(params: SilhouetteParams | None = None, *, name: str = "Starb
     shell = Shell(world, parts, p)
 
     _apply_plating(shell)
+    slab_additions = _plan_hull_slabs(shell)
+    _add_torpedo_bay(shell)
     _add_deflector(shell)
     _add_shuttlebay(shell)
     _add_impulse_engines(shell)
@@ -766,12 +915,21 @@ def build_exterior(params: SilhouetteParams | None = None, *, name: str = "Starb
     _add_domes_detail(shell)
     _add_registry(shell)
     _add_nav_lights(shell)
+    _apply_hull_slabs(shell, slab_additions)
     return world
 
 
 __all__ = [
     "AIR",
     "EXTERIOR_PALETTE",
+    "QUARTZ_SLAB_BOTTOM",
+    "QUARTZ_SLAB_TOP",
+    "STONE_SLAB_BOTTOM",
+    "STONE_SLAB_TOP",
+    "REGISTRY_UNDERSIDE_X0",
+    "REGISTRY_UNDERSIDE_X1",
+    "REGISTRY_UNDERSIDE_Z0",
+    "REGISTRY_UNDERSIDE_Z1",
     "REGISTRY_TEXT",
     "Shell",
     "block_stats",

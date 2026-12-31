@@ -1,7 +1,44 @@
 # M2 — Exterior shell (Enterprise-A refit)
 
-**Status:** complete 2026-12-30. Unit tests, headless-server RCON assertions and all review
-renders pass on the final build.
+**Status:** complete 2026-12-30; revised in M4.1 (2026-12-31). Unit tests, headless-server
+RCON assertions and all review renders pass on the final build.
+
+> **M4.1 update (2026-12-31) — exterior revisions.** Review items 1, 6, 9 and 10 changed the
+> exterior in `ship.py`/`exterior.py` (so the protected set recomputes; `rooms.py` never
+> patches the skin):
+>
+> - **Torpedo bay (item 1):** raised `torpedo` part in `ship.py` above the forward secondary
+>   hull, `X 29..35`, `Z -4..4`, roof `Y 32 → 30`; two distinct forward-facing 2×2 tube
+>   mouths at `X = 35, Y 28..29, Z -3..-2` and `2..3`, black back walls at `X = 34`
+>   (`Y 28..29`) with `sea_lantern` glow at `Y = 29, Z = ±2`, light-gray face plate and gray
+>   lintel at `Y = 30`. Hull-slab planning skips the torpedo zone.
+> - **Registry exclusion (item 6):** exported constants
+>   `REGISTRY_UNDERSIDE_X0..X1 = 89..149` and `REGISTRY_UNDERSIDE_Z0..Z1 = -4..4`;
+>   underside window bands and hull slabs are skipped inside that box, so only plating and
+>   `NCC-1701-A` lettering remain there. Tests check the whole box, not just glyph pixels.
+>   `renders/m4-registry-underside.png` shows the boxed lettering on the `--m2` world.
+> - **Nacelle refinement (item 9):** `NACELLE_SUPERELLIPSE = 2.4` (was 4.0); bussard face at
+>   `X = -1, Y 65..67, Z 46..53` is now blue/light-blue glass inside a light-gray border
+>   (alternating by Z parity) with `sea_lantern` glow at `X = -2`. Before/after comparisons
+>   and cited references: `renders/m4-compare-nacelle.png`,
+>   `renders/m4-compare-bussard.png`, `docs/m4-review-fixes.md`.
+> - **Hull smoothing slabs (item 10):** `smooth_quartz_slab` (bottom/top) and
+>   `smooth_stone_slab` (bottom/top) smooth `pylon`, `saucer` and `hull` height steps via
+>   `_plan_hull_slabs` (before details/windows/registry) and `_apply_hull_slabs` (last, with
+>   the registry box excluded). Slab mirror pairs are symmetric (0 asymmetric pairs); no gaps
+>   or light leaks; envelope unchanged.
+> - **Current `--m2` world:** **289,588 blocks**, 138 chunks, **16 states** (4 slab states
+>   added), exact ship bbox `x[-152..152], y[0..70], z[-70..70]`; protected set **59,246**.
+>   `tools/verify_m2.py` now has **72/72** assertions passing; `test_exterior.py` has 16
+>   tests; total suite **93 passed**.
+> - **Citations:** FSD *USS Enterprise NCC-1701 (2270-2271 Refit)*,
+>   <http://fsd.trekships.org/enterprise/1701-refit.html> (*Star Trek: The Magazine*,
+>   Dec 2001 Issue 32); Roddenberry Archive *2271 USS Enterprise NCC-1701 Major Refit*,
+>   <https://roddenberry.x.io/2271-uss-enterprise-ncc-1701-major-refit/>.
+>
+> The tables below are the historical M2 record; the revised palette adds the four
+> `smooth_quartz_slab`/`smooth_stone_slab` states and changes the counts/detail positions
+> listed above. `m2-*.png` renders predate M4.1; current renders are the `m4-*` set.
 
 M2 adds the exterior shell on top of the untouched **M1 dimensional basis**
 ([`m1-silhouette.md`](m1-silhouette.md), [`coordinates.md`](coordinates.md)): aztec plating,
@@ -62,12 +99,14 @@ blocks one block behind glass.
 |---|---|
 | Deflector dish | Carved into the forward secondary-hull face at `X = 37`, centre `Y 17.5, Z 0`: `r ≤ 7.5` bowl up to 4 blocks deep (air at `(37,18,0)`, glow `sea_lantern` at `(33,18,0)`, blue/light-blue glass lining plus gray ribs), surrounded by a gray/light-gray housing ring on the `X = 37` face out to `r ≤ 9.3`. |
 | Warp grilles | Inboard nacelle faces, `X −136..−17`, `Y 59..64` on both nacelles: gray/light-gray frame ribs with blue glass (`Y 60/63`) and light-blue glass (`Y 61/62`) over a hidden `sea_lantern` backing at `Z = ±45`. |
-| Bussard caps | Nacelle bow faces at `X = −1`: red glass ring with orange glass core, backed by `sea_lantern` at `X = −2`. |
+| Bussard caps | Nacelle bow faces at `X = −1`: **M4.1** blue/light-blue glass face inside a light-gray border (alternating by Z parity), backed by `sea_lantern` at `X = −2` (historical M2: red/orange glass; before/after in `renders/m4-compare-bussard.png`). |
 | Impulse engines | Red/orange glass vent panels on the saucer's aft edge either side of the neck (`Y 53..54`, `Z ±13..±25`, 52 glass blocks) with `sea_lantern` glow one block inside. |
 | Windows | Saucer rim band (`Y 53`, clustered panes every 4th slot), saucer top and underside accent rings, engineering-hull flank rows (`Y 18, 22`), dorsal-neck rows (`Y 37, 43`), and the bridge viewport band around the exposed dome at `Y 65` (dark panes with lit bow panes). |
-| Registry `NCC-1701-A` | 5×7 pixel font, 118 glyph pixels, 59 columns: saucer underside forward of the lower dome (`X 90..148`, `Z −3..+3`, top glyph row at `+Z`, reads upright from below with the bow to the right) and both nacelle outer flanks (`X −110..−51`, `Y 58..64`, `Z ±56`), port flank mirrored in X so both sides read left-to-right. |
+| Registry `NCC-1701-A` | 5×7 pixel font, 118 glyph pixels, 59 columns: saucer underside forward of the lower dome (`X 90..148`, `Z −3..+3`, top glyph row at `+Z`, reads upright from below with the bow to the right) and both nacelle outer flanks (`X −110..−51`, `Y 58..64`, `Z ±56`), port flank mirrored in X so both sides read left-to-right. **M4.1:** the saucer-underside window/lab box `X 89..149, Z -4..4` is kept clear of non-registry windows (item 6). |
 | Bridge / lower dome | Bridge dome body re-plated white/quartz with a light-gray sensor cap (`Y 69..70`); lower sensor dome gets a gray housing, `sea_lantern` eye and light-blue glass ring at `Y 39`, with backing glow at `Y 40`. |
-| Shuttlebay | Dark hatch panels on the stern-facing secondary hull (`X ≤ −58`, `|Z| ≤ 3`, `Y 14..20`, with gray centre seam) framed by light-gray panels at the aft face. |
+| Shuttlebay | Dark hatch panels on the stern-facing secondary hull (`X ≤ −58`, `|Z| ≤ 3`, `Y 14..20`, with gray centre seam) framed by light-gray panels at the aft face. **M4.1** extends the interior hangar from `X = -53` to the hatch (`X = -73..-54`) with static doors. |
+| Torpedo bay (M4.1) | Raised light-gray housing at the forward secondary-hull top `X 29..35, Z -4..4`, roof `Y 32 → 30`; two recessed forward-facing 2×2 tube mouths at `X = 35, Y 28..29, Z ±(2..3)` with black back wall and `sea_lantern` glow. |
+| Hull smoothing slabs (M4.1) | `smooth_quartz_slab` / `smooth_stone_slab` bottom/top slabs on pylon, saucer and hull height steps; registry underside box and torpedo zone excluded; 0 asymmetric mirror pairs. |
 | Navigation lights | Port red at `(82, 54, −70)`, starboard lime/green at `(82, 54, 70)` (both with hidden glow at `Z = ±69`), white bow light at `(152, 54, 0)`, white tail lights on both nacelle tips at `(−152, 61, ±49)`. |
 
 ### Intentional asymmetries
