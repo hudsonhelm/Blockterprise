@@ -85,12 +85,14 @@ M2_CHECKS: list[tuple[str, int, int, int, str]] = [
     ("grille port blue", -135, 60, -44, B),
     ("grille port light blue", -135, 61, -44, LB),
     ("grille port glow", -135, 60, -45, S),
-    ("bussard starboard core", -1, 66, 49, O),
-    ("bussard starboard glow", -2, 66, 49, S),
-    ("bussard starboard rim", -1, 65, 52, R),
-    ("bussard starboard rim glow", -2, 65, 52, S),
-    ("bussard port core", -1, 66, -49, O),
-    ("bussard port glow", -2, 66, -49, S),
+    ("bussard starboard frame", -1, 65, 52, G),
+    ("bussard starboard blue", -1, 66, 47, B),
+    ("bussard starboard light blue", -1, 66, 48, LB),
+    ("bussard starboard glow", -2, 66, 47, S),
+    ("bussard port frame", -1, 65, -52, G),
+    ("bussard port blue", -1, 66, -47, B),
+    ("bussard port light blue", -1, 66, -48, LB),
+    ("bussard port glow", -2, 66, -47, S),
     ("impulse starboard orange", 13, 53, 14, O),
     ("impulse starboard red", 13, 53, 13, R),
     ("impulse starboard glow", 14, 53, 13, S),
@@ -108,10 +110,10 @@ M2_CHECKS: list[tuple[str, int, int, int, str]] = [
     ("registry saucer N top-left", 90, 42, 3, K),
     ("registry saucer N bottom-left", 90, 42, -3, K),
     ("registry saucer A crossbar", 148, 50, 0, K),
-    ("registry nacelle N starboard top", -110, 64, 56, K),
-    ("registry nacelle N starboard bottom", -110, 58, 56, K),
-    ("registry nacelle N port top", -52, 64, -56, K),
-    ("registry nacelle N port bottom", -52, 58, -56, K),
+    ("registry nacelle N starboard top", -110, 63, 56, K),
+    ("registry nacelle N starboard bottom", -110, 58, 55, K),
+    ("registry nacelle N port top", -52, 63, -56, K),
+    ("registry nacelle N port bottom", -52, 58, -55, K),
     ("nav port red", 82, 54, -70, R),
     ("nav port red glow", 82, 54, -69, S),
     ("nav starboard green", 82, 54, 70, GR),
@@ -189,7 +191,7 @@ CORRIDOR_FLOOR_SAMPLES: list[tuple[int, int, int]] = [
     (62, 74, -1),
 ]
 
-# One verified sea_lantern corridor ceiling light per deck.
+# One verified pearlescent_froglight corridor ceiling light per deck.
 CORRIDOR_LIGHT_SAMPLES: list[tuple[int, int, int, int]] = [
     (2, 21, 6, -1),
     (6, 21, 10, -1),
@@ -227,6 +229,27 @@ BAD_LOG_PATTERNS = (
     "exception",
 )
 
+# OSHI's Windows hardware probe can log this benign exception during startup.
+# It is unrelated to block states, so ignore only a line carrying both markers;
+# any other exception (or a block/palette error) still fails the scan.
+IGNORED_LOG_EXCEPTION_MARKERS = (
+    "oshi.ffm.platform.windows.win32exception",
+    "0x00000057 (87)",
+)
+
+
+def is_bad_log_line(line: str) -> bool:
+    low = line.lower()
+    if not any(pattern in low for pattern in BAD_LOG_PATTERNS):
+        return False
+    if all(marker in low for marker in IGNORED_LOG_EXCEPTION_MARKERS):
+        return False
+    return True
+
+
+def bad_log_lines(log_text: str) -> list[str]:
+    return [line for line in log_text.splitlines() if is_bad_log_line(line)]
+
 
 def build_checks() -> list[Check]:
     checks: list[Check] = []
@@ -257,7 +280,7 @@ def build_checks() -> list[Check]:
     for f, x, z in CORRIDOR_FLOOR_SAMPLES:
         add(f"deck {f} corridor floor marker", x, f, z, P)
     for f, x, y, z in CORRIDOR_LIGHT_SAMPLES:
-        add(f"deck {f} corridor ceiling light", x, y, z, S)
+        add(f"deck {f} corridor ceiling light", x, y, z, L)
 
     # Shafts: continuous open 2x2 column, sealed walls, caps, marked stops.
     for name, x0, z0, door_x, thr_x, first, last in SHAFTS_SPEC:
@@ -421,11 +444,7 @@ def main() -> int:
         log_file.close()
 
     log_text = LOG_PATH.read_text(encoding="utf-8", errors="replace")
-    bad_lines = [
-        line
-        for line in log_text.splitlines()
-        if any(pattern in line.lower() for pattern in BAD_LOG_PATTERNS)
-    ]
+    bad_lines = bad_log_lines(log_text)
     if bad_lines:
         failures.append("server log reported block/palette problems: " + " | ".join(bad_lines[:5]))
 

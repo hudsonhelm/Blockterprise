@@ -24,6 +24,8 @@ from pathlib import Path
 
 from mcrcon import MCRcon
 
+from verify_m3 import BAD_LOG_PATTERNS, bad_log_lines
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SERVER_DIR = REPO_ROOT / "tools" / "server"
 JAVA_EXE = REPO_ROOT / "tools" / "java" / "bin" / "java.exe"
@@ -79,12 +81,14 @@ CHECKS: list[tuple[str, int, int, int, str]] = [
     ("grille port light blue", -135, 61, -44, LB),
     ("grille port glow", -135, 60, -45, S),
     # --- Bussard collector caps ---
-    ("bussard starboard core", -1, 66, 49, O),
-    ("bussard starboard glow", -2, 66, 49, S),
-    ("bussard starboard rim", -1, 65, 52, R),
-    ("bussard starboard rim glow", -2, 65, 52, S),
-    ("bussard port core", -1, 66, -49, O),
-    ("bussard port glow", -2, 66, -49, S),
+    ("bussard starboard frame", -1, 65, 52, G),
+    ("bussard starboard blue", -1, 66, 47, B),
+    ("bussard starboard light blue", -1, 66, 48, LB),
+    ("bussard starboard glow", -2, 66, 47, S),
+    ("bussard port frame", -1, 65, -52, G),
+    ("bussard port blue", -1, 66, -47, B),
+    ("bussard port light blue", -1, 66, -48, LB),
+    ("bussard port glow", -2, 66, -47, S),
     # --- Impulse engine vents ---
     ("impulse starboard orange", 13, 53, 14, O),
     ("impulse starboard red", 13, 53, 13, R),
@@ -105,10 +109,10 @@ CHECKS: list[tuple[str, int, int, int, str]] = [
     ("registry saucer N top-left", 90, 42, 3, K),
     ("registry saucer N bottom-left", 90, 42, -3, K),
     ("registry saucer A crossbar", 148, 50, 0, K),
-    ("registry nacelle N starboard top", -110, 64, 56, K),
-    ("registry nacelle N starboard bottom", -110, 58, 56, K),
-    ("registry nacelle N port top", -52, 64, -56, K),
-    ("registry nacelle N port bottom", -52, 58, -56, K),
+    ("registry nacelle N starboard top", -110, 63, 56, K),
+    ("registry nacelle N starboard bottom", -110, 58, 55, K),
+    ("registry nacelle N port top", -52, 63, -56, K),
+    ("registry nacelle N port bottom", -52, 58, -55, K),
     # --- Navigation / running lights ---
     ("nav port red", 82, 54, -70, R),
     ("nav port red glow", 82, 54, -69, S),
@@ -129,18 +133,6 @@ CHECKS: list[tuple[str, int, int, int, str]] = [
     ("shuttlebay hatch", -74, 17, 0, K),
     ("shuttlebay inner panel", -73, 17, 2, K),
 ]
-
-# Log patterns that would indicate a block-state / palette problem.
-BAD_LOG_PATTERNS = (
-    "unknown block",
-    "failed to parse",
-    "could not parse",
-    "invalid block",
-    "missing palette",
-    "error loading",
-    "exception",
-)
-
 
 def read_properties(path: Path) -> dict[str, str]:
     props: dict[str, str] = {}
@@ -257,11 +249,7 @@ def main() -> int:
         log_file.close()
 
     log_text = LOG_PATH.read_text(encoding="utf-8", errors="replace")
-    bad_lines = [
-        line
-        for line in log_text.splitlines()
-        if any(pattern in line.lower() for pattern in BAD_LOG_PATTERNS)
-    ]
+    bad_lines = bad_log_lines(log_text)
     if bad_lines:
         failures.append("server log reported block/palette problems: " + " | ".join(bad_lines[:5]))
 
