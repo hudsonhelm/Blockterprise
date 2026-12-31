@@ -12,11 +12,15 @@ RCON assertions and all review renders pass on the final build.
 >   mouths at `X = 35, Y 28..29, Z -3..-2` and `2..3`, black back walls at `X = 34`
 >   (`Y 28..29`) with `sea_lantern` glow at `Y = 29, Z = ±2`, light-gray face plate and gray
 >   lintel at `Y = 30`. Hull-slab planning skips the torpedo zone.
-> - **Registry exclusion (item 6):** exported constants
->   `REGISTRY_UNDERSIDE_X0..X1 = 89..149` and `REGISTRY_UNDERSIDE_Z0..Z1 = -4..4`;
->   underside window bands and hull slabs are skipped inside that box, so only plating and
->   `NCC-1701-A` lettering remain there. Tests check the whole box, not just glyph pixels.
->   `renders/m4-registry-underside.png` shows the boxed lettering on the `--m2` world.
+> - **Registry exclusion (item 6) and livery removal:** item 6 originally exported
+>   `REGISTRY_UNDERSIDE_X0..X1 = 89..149` and `Z0..Z1 = -4..4` and skipped windows/slabs in
+>   that box so only plating and `NCC-1701-A` lettering remained. **Post-review, at the
+>   user's request, the livery lettering was removed completely** (`FONT_5X7`, `text_pixels`,
+>   `REGISTRY_TEXT`, `_add_registry` and the box constants are gone): the saucer underside
+>   and both nacelle outer flanks are now normal aztec plating, underside ring windows and
+>   hull-smoothing slabs resume in the former box, and the exterior is mirror-symmetric
+>   except the nav lights. `renders/m4-registry-underside.png` was re-rendered on the `--m2`
+>   world showing the blended underside without text.
 > - **Nacelle refinement (item 9):** `NACELLE_SUPERELLIPSE = 2.4` (was 4.0); bussard face at
 >   `X = -1, Y 65..67, Z 46..53` is now blue/light-blue glass inside a light-gray border
 >   (alternating by Z parity) with `sea_lantern` glow at `X = -2`. Before/after comparisons
@@ -24,19 +28,21 @@ RCON assertions and all review renders pass on the final build.
 >   `renders/m4-compare-bussard.png`, `docs/m4-review-fixes.md`.
 > - **Hull smoothing slabs (item 10):** `smooth_quartz_slab` (bottom/top) and
 >   `smooth_stone_slab` (bottom/top) smooth `pylon`, `saucer` and `hull` height steps via
->   `_plan_hull_slabs` (before details/windows/registry) and `_apply_hull_slabs` (last, with
->   the registry box excluded). Slab mirror pairs are symmetric (0 asymmetric pairs); no gaps
->   or light leaks; envelope unchanged.
-> - **Current `--m2` world:** **289,588 blocks**, 138 chunks, **16 states** (4 slab states
->   added), exact ship bbox `x[-152..152], y[0..70], z[-70..70]`; protected set **59,246**.
->   `tools/verify_m2.py` now has **72/72** assertions passing; `test_exterior.py` has 16
->   tests; total suite **93 passed**.
+>   `_plan_hull_slabs` (before details/windows) and `_apply_hull_slabs` (last; the old
+>   registry box exclusion was removed with the livery). Slab mirror pairs are symmetric
+>   (0 asymmetric pairs); no gaps or light leaks; envelope unchanged.
+> - **Current `--m2` world:** **289,729 blocks**, 138 chunks, **16 states** (4 slab states
+>   added), exact ship bbox `x[-152..152], y[0..70], z[-70..70]`; protected set **59,249**.
+>   `tools/verify_m2.py` now has **72/72** assertions passing; `test_exterior.py` has 15
+>   tests; total suite **92 passed**.
 > - **Citations:** FSD *USS Enterprise NCC-1701 (2270-2271 Refit)*,
 >   <http://fsd.trekships.org/enterprise/1701-refit.html> (*Star Trek: The Magazine*,
 >   Dec 2001 Issue 32); Roddenberry Archive *2271 USS Enterprise NCC-1701 Major Refit*,
 >   <https://roddenberry.x.io/2271-uss-enterprise-ncc-1701-major-refit/>.
 >
-> The tables below are the historical M2 record; the revised palette adds the four
+> The tables below are the historical M2 record (including the `NCC-1701-A` registry
+> lettering and its render descriptions, which are no longer present in the current
+> livery-free build); the revised palette adds the four
 > `smooth_quartz_slab`/`smooth_stone_slab` states and changes the counts/detail positions
 > listed above. `m2-*.png` renders predate M4.1; current renders are the `m4-*` set.
 

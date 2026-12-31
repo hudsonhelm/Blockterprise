@@ -3,13 +3,15 @@
 Run:  python -m enterprise_a.starblock [--out PATH] [--m3] [--m2] [--m1]
 
 Writes the M4.1 world into ``build/starblock`` by default: the M1 silhouette
-dimensional basis, the M2 exterior shell (M4.1 torpedo bay, refined nacelles
-and hull smoothing), the M3 interior pass (16-level 4-block deck grid, walled
+dimensional basis, the M2 exterior shell (M4.1 torpedo bay, refined nacelles,
+hull smoothing and livery-free plating), the M3 interior pass (16-level
+4-block deck grid, walled
 corridors, two turbolift shafts), the M4/M4.1 signature rooms (rebuilt bridge,
 enlarged engineering, circular transporter, sickbay, crew quarters, cargo bay,
 ready room, conference room, shuttlebay extended to the hatch with branch
 corridor), 15 temporary stair flights, floor numbers at all 19 stops, hollow
-lit nacelle interiors and a grass/dirt/stone terrain platform at Y=-20..-24.
+lit nacelle interiors (ceiling raised to Y 59..62) and a grass/dirt/stone
+terrain platform at Y=-20..-24.
 
 Pass ``--m3`` for the M3 interior world, ``--m2`` for the M2 exterior-only
 world, or ``--m1`` for the plain M1 silhouette.

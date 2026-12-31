@@ -1069,7 +1069,7 @@ def test_nacelle_interiors_hollow_lit_and_skin_intact(ctx):
         k
         for k, s in world.blocks.items()
         if s == SEA
-        and 62 == k[1]
+        and 63 == k[1]
         and NACELLE_INTERIOR_X[0] <= k[0] <= NACELLE_INTERIOR_X[1]
         and abs(k[2]) == 50
     ]

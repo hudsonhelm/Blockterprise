@@ -9,10 +9,11 @@ RCON assertions and all review renders pass on the final build.
 > deck 62, leaving openings at shaft stops/doors, room doorways and the deck-14 branch
 > connector. The M4 pass cuts room doorways into those walls. `build_shafts(world, protected)`
 > was factored out and is re-run after rooms/stairs so shafts, yellow jambs/thresholds and
-> stop markers always win. Current `--m3` world: **175,789 blocks**, 138 chunks, **17 states**
-> (includes the M4.1 hull-smoothing slab states and corridor walls), ship bbox unchanged
-> **305 × 71 × 141**, protected set **59,246** (recomputed after the M4.1 exterior revisions;
-> 0 protected blocks changed by rooms). `tools/verify_m3.py` now runs **1,190/1,190**
+> stop markers always win. Current `--m3` world: **175,930 blocks**, 138 chunks, **17 states**
+> (includes the M4.1 hull-smoothing slab states, corridor walls and livery-free exterior),
+> ship bbox unchanged
+> **305 × 71 × 141**, protected set **59,249** (recomputed after the M4.1 exterior revisions
+> and livery removal; 0 protected blocks changed by rooms). `tools/verify_m3.py` now runs **1,190/1,190**
 > assertions and passes (shared log scan ignores only the known OSHI Win32 `0x00000057 (87)`
 > exception; other exceptions still fail). The tables below remain the historical M3 record;
 > the M4 corridor render is `renders/m4-corridor-wall.png` (the old `m3-*.png` renders were

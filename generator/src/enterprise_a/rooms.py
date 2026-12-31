@@ -1654,7 +1654,7 @@ def build_floor_numbers(
 # Hollowed, lit nacelle interiors (teleport-only access)
 # ---------------------------------------------------------------------------
 NACELLE_INTERIOR_X = (-147, -6)
-NACELLE_INTERIOR_Y = (59, 61)
+NACELLE_INTERIOR_Y = (59, 62)
 NACELLE_INTERIOR_Z = (45, 55)
 
 
@@ -1680,7 +1680,7 @@ def build_nacelle_interiors(
         # Flush ceiling lights inside the nacelle just above the carved strip.
         for x in range(NACELLE_INTERIOR_X[0] + 2, NACELLE_INTERIOR_X[1] - 1, 9):
             zz = 50 * side
-            key = (x, 62, zz)
+            key = (x, 63, zz)
             if key in world.blocks and key not in protected:
                 world.set_block(*key, SEA)
         # A couple of floor accent strips using existing safe full blocks.

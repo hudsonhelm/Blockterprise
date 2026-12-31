@@ -16,7 +16,7 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
   Y −21..−23, stone at Y −24, `X -192..192`, `Z -110..110`), so the whole-world bbox is
   `x[-192..192], y[-24..70], z[-110..110]` = **385 × 95 × 221**; filter `y >= 0` for
   ship-only checks. See [`docs/coordinates.md`](docs/coordinates.md).
-- **World size:** **594,681** blocks (169,256 ship blocks + 425,425 terrain blocks), 350
+- **World size:** **592,198** blocks (166,773 ship blocks + 425,425 terrain blocks), 350
   chunks, **41 vanilla states**, no block entities, no mods, no rotated block displays.
   Partial vanilla blocks (slabs, stairs, trapdoors, carpets, buttons) are now allowed and
   used for interior furniture and hull smoothing.
@@ -27,7 +27,9 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
   transporter**, rebuilt **bridge** (heightened/open centre ceiling, curved perimeter
   stations, split helm/nav, enlarged viewscreen, turbolift alcove, flush lights) and
   partial-block furniture in every room; **shuttlebay extended to the aft hatch** with static
-  doors; **registry-window exclusion box** `X 89..149, Z -4..4`; shared server-log scan now
+  doors; **livery lettering removed** at the user's request, so the saucer underside and both
+  nacelle outer flanks now blend into continuous aztec hull plating (old exclusion box resumed
+  normal underside windows and hull-smoothing slabs); shared server-log scan now
   ignores only the known `oshi...Win32Exception 0x00000057 (87)` line; **cited references**
   recorded (original M1 sheets not preserved — stated plainly); **nacelles refined**
   (superellipse 2.4, blue/light-blue bussards) with before/after compares beside the cited
@@ -35,16 +37,20 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
   light leaks). User extras: **3×3 floor numbers** at all 19 stops (white-backed; wall signs
   read from corridors, bridge floor `62`), **temporary stair flights** between all 15
   adjacent deck pairs, **hollow lit nacelle interiors** (teleport-only, no pylon connection,
-  static lamps), and the **terrain platform**.
-- **Verification:** **93/93** unit tests pass (13 Anvil/world + 9 M1 + 16 M2 + 13 M3 +
+  static lamps; ceiling raised one block to `Y 59..62` with lamps at `Y 63`), and the
+  **terrain platform**.
+- **Verification:** **92/92** unit tests pass (13 Anvil/world + 9 M1 + 15 M2 + 13 M3 +
   38 M4/M4.1 rooms + 4 shared log-filter tests); **2,191/2,191** RCON assertions pass on the
   headless 26.4.1 server via `tools/verify_m4.py` with no block/palette parse errors. The
   historical gates pass on their own worlds: `tools/verify_m3.py` 1,190/1,190,
   `tools/verify_m2.py` 72/72, `tools/verify_m1.py` 25/25.
 - **Renders reviewed:** `renders/m4-*.png` (rooms, bridge/dome/floor numbers, corridors,
-  stairs, shuttlebay, nacelle interior, exterior/torpedo/registry/terrain) and
-  `renders/m4-compare-*.png` (before/after nacelle, bussard and hull smoothing beside cited
-  references). Remaining defects, defaults and simplifications are recorded in
+  stairs, shuttlebay, taller nacelle interior, updated exterior without livery,
+  torpedo/terrain) plus historical before/after
+  `renders/m4-compare-*.png` and `m4-hull-smoothing-*.png` (nacelle, bussard and hull
+  smoothing beside cited references; captured before the livery removal). Remaining
+  defects, defaults and
+  simplifications are recorded in
   [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) and
   [`docs/m4-rooms.md`](docs/m4-rooms.md).
 - **Earlier — M4 complete (2026-12-30):** rough signature rooms on the M3 deck grid;
@@ -94,7 +100,7 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py -m enterprise_a.starblock --m2
 & $py -m enterprise_a.starblock --m1
 
-# run the unit tests (93 tests)
+# run the unit tests (92 tests)
 & $py -m pytest generator/tests
 
 # headless-server validation of build/starblock (2,191 RCON block assertions,

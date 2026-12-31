@@ -21,7 +21,7 @@ reviewed; proportions read as the Constitution-refit Enterprise-A.
 > and the raised **torpedo-bay** housing (`X 29..35`, `Y` up to 32, `Z -4..4`, two 2×2
 > forward tube mouths) was added to `ship.py` as the `torpedo` part. The envelope
 > **305 × 71 × 141** is unchanged. Current `--m1` world: **282,502 blocks** / 3 states
-> (white 196,619; light_gray 78,237; gray 7,646), 138 chunks; current tests **93 passed**
+> (white 196,619; light_gray 78,237; gray 7,646), 138 chunks; current tests **92 passed**
 > and `tools/verify_m1.py` **25/25**. The counter values and M1-era notes below are the
 > historical M1 record at commit `ba3e81f`.
 

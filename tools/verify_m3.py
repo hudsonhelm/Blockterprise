@@ -5,7 +5,8 @@ Starts the vanilla 26.4.1 server against ``build/starblock`` (universe
 ``build/``), waits for RCON on 127.0.0.1, checks:
 
 * the M2 exterior shell is still intact (skin, windows, deflector, grilles,
-  bussards, impulse vents, registry, nav lights, domes, shuttlebay, envelope);
+  bussards, impulse vents, former livery areas blended as plating, nav lights,
+  domes, shuttlebay, envelope);
 * all 16 four-block deck levels have a quartz floor slab, three clear air
   blocks and a solid ceiling;
 * every corridor segment has solid floor, 2-block walking headroom (and a
@@ -107,13 +108,13 @@ M2_CHECKS: list[tuple[str, int, int, int, str]] = [
     ("bridge band dark", 73, 65, -4, K),
     ("bridge band lit bow", 91, 65, 0, L),
     ("bridge band lit side", 85, 65, -9, L),
-    ("registry saucer N top-left", 90, 42, 3, K),
-    ("registry saucer N bottom-left", 90, 42, -3, K),
-    ("registry saucer A crossbar", 148, 50, 0, K),
-    ("registry nacelle N starboard top", -110, 63, 56, K),
-    ("registry nacelle N starboard bottom", -110, 58, 55, K),
-    ("registry nacelle N port top", -52, 63, -56, K),
-    ("registry nacelle N port bottom", -52, 58, -55, K),
+    ("former livery saucer N top-left", 90, 42, 3, W),
+    ("former livery saucer N bottom-left", 90, 42, -3, W),
+    ("former livery saucer A crossbar", 148, 50, 0, G),
+    ("former livery nacelle N starboard top", -110, 63, 56, W),
+    ("former livery nacelle N starboard bottom", -110, 58, 55, W),
+    ("former livery nacelle N port top", -52, 63, -56, Q),
+    ("former livery nacelle N port bottom", -52, 58, -55, Q),
     ("nav port red", 82, 54, -70, R),
     ("nav port red glow", 82, 54, -69, S),
     ("nav starboard green", 82, 54, 70, GR),

@@ -14,9 +14,9 @@
 
 The bounding box is therefore exactly **305 × 141 × 71** blocks
 (`x[-152..152]`, `y[0..70]`, `z[-70..70]`). The M1 silhouette is exactly symmetric under
-`Z → -Z`; in M2 every exterior detail is also mirror-symmetric except the readable
-`NCC-1701-A` registry lettering and the red port / green starboard navigation lights (see
-[`m2-exterior.md`](m2-exterior.md)).
+`Z → -Z`; every M2 exterior detail is also mirror-symmetric except the red port / green
+starboard navigation lights (the former `NCC-1701-A` livery lettering was removed on
+2026-12-31; see [`m2-exterior.md`](m2-exterior.md)).
 
 - "Top face at Y = 71" means the highest occupied block is `Y = 70`; its upper face is the plane
   `Y = 71`. Do not place air at `Y = 70` or blocks at `Y = 71` inside the envelope.
@@ -56,7 +56,7 @@ has no slab/stair form, so smooth quartz / smooth stone slabs match white / gray
 | Dorsal neck | `-14 .. 62` | `31 .. 53` | `-12 .. 12` | swept fairing between hull top and saucer underside; upper part buried in the saucer |
 | Torpedo bay (M4.1) | `29 .. 35` | up to `32` | `-4 .. 4` | raised housing on the forward secondary-hull top ahead of the neck; two recessed 2×2 tube mouths at `X = 35`, `Y 28..29`, `Z -3..-2` and `2..3`, black back walls at `X = 34` with `sea_lantern` glow |
 | Pylons (each) | `-80 .. -10` | `26 .. 57` | `±(9 .. 44)` | swept blade; root buried in the hull, tip meets the nacelle inner wall; top/bottom surfaces partly covered by quartz/stone smoothing slabs (M4.1) |
-| Nacelles (each) | `-152 .. -1` | `54 .. 69` | `±(44 .. 56)` | 13 wide × 16 tall superellipse (power 2.4 as of M4.1, rounded from 4.0); pen-nib aft taper, bottom-cut bow cap; hollow lit interior strip at `Y 59..61`, `Z ±(45..55)`, `X -147..-6` |
+| Nacelles (each) | `-152 .. -1` | `54 .. 69` | `±(44 .. 56)` | 13 wide × 16 tall superellipse (power 2.4 as of M4.1, rounded from 4.0); pen-nib aft taper, bottom-cut bow cap; hollow lit interior strip at `Y 59..62` (ceiling raised one cube 2026-12-31), `Z ±(45..55)`, `X -147..-6` |
 
 The generator source of truth is `generator/src/enterprise_a/ship.py` (profiles at the top of
 the file). See [`m1-silhouette.md`](m1-silhouette.md) for the M1 design and verification record
@@ -82,9 +82,10 @@ and [`m2-exterior.md`](m2-exterior.md) for the M2 exterior shell built on top of
 | Trunk | `16..17` | `-1..0` | `X = 18` (+X) | 2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50 |
 | Saucer / bridge | `81..82` | `-1..0` | `X = 80` (−X) | 42, 46, 50, 54, 58, 62 |
 
-- **Protected exterior set (M4.1):** all **59,246** M2 blocks with an air neighbour plus all
+- **Protected exterior set (M4.1):** all **59,249** M2 blocks with an air neighbour plus all
   blocks in decorative glass/glow states are never modified by the interior/rooms passes.
-  (The historical M3 figure was 60,245 before the M4.1 exterior revisions recomputed the
-  exposed set; all 59,246 protected M2 blocks are unchanged in the default world.) M3
+  (The historical M3 figure was 60,245 before the M4.1 exterior revisions and livery removal
+  recomputed the exposed set; all 59,249 protected M2 blocks are unchanged in the default
+  world.) M3
   corridors now also have side walls and end caps in `interior.py` (`corridor_wall_cells`).
   Full design and per-deck footprint/corridor tables: [`m3-interior.md`](m3-interior.md).

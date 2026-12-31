@@ -12,8 +12,9 @@ Features
   nacelles and pylons (white concrete / smooth quartz / light & gray concrete).
 * Window bands: saucer rim, saucer top/underside rings, engineering-hull flank
   rows, neck rows and the bridge viewport band (dark + warm-white lit panes).
-* ``NCC-1701-A`` registry in black concrete on the saucer underside and on the
-  outer flanks of both nacelles (readable from each side).
+* Continuous aztec plating across the saucer underside and both nacelle outer
+  flanks (the earlier ``NCC-1701-A`` livery lettering was removed at the
+  user's request so the hull blends in without text).
 * Recessed blue-glowing deflector dish with radial ribs in the secondary hull.
 * Long blue-glowing warp grilles on the nacelles' inboard faces, and
   red/orange bussard collector caps at the nacelle bows.
@@ -96,92 +97,6 @@ NEIGHBORS = (
     (0, 0, -1),
 )
 HORIZONTAL = ((1, 0), (-1, 0), (0, 1), (0, -1))
-
-# --- 5x7 pixel font for the registry ---------------------------------------
-FONT_5X7: dict[str, tuple[str, ...]] = {
-    "N": (
-        "10001",
-        "11001",
-        "10101",
-        "10101",
-        "10011",
-        "10001",
-        "10001",
-    ),
-    "C": (
-        "01110",
-        "10001",
-        "10000",
-        "10000",
-        "10000",
-        "10001",
-        "01110",
-    ),
-    "-": (
-        "00000",
-        "00000",
-        "00000",
-        "01110",
-        "00000",
-        "00000",
-        "00000",
-    ),
-    "1": (
-        "00100",
-        "01100",
-        "00100",
-        "00100",
-        "00100",
-        "00100",
-        "01110",
-    ),
-    "7": (
-        "11111",
-        "00001",
-        "00010",
-        "00100",
-        "01000",
-        "01000",
-        "01000",
-    ),
-    "0": (
-        "01110",
-        "10001",
-        "10011",
-        "10101",
-        "11001",
-        "10001",
-        "01110",
-    ),
-    "A": (
-        "01110",
-        "10001",
-        "10001",
-        "11111",
-        "10001",
-        "10001",
-        "10001",
-    ),
-}
-
-
-def text_pixels(text: str) -> tuple[list[tuple[int, int]], int]:
-    """Return lit ``(column, row)`` pixels and the total width for ``text``."""
-    pixels: list[tuple[int, int]] = []
-    cursor = 0
-    for char in text:
-        glyph = FONT_5X7[char]
-        for row, line in enumerate(glyph):
-            for col, ch in enumerate(line):
-                if ch == "1":
-                    pixels.append((cursor + col, row))
-        cursor += 6  # 5-wide glyph + 1-column gap
-    width = cursor - 1
-    return pixels, width
-
-
-REGISTRY_TEXT = "NCC-1701-A"
-
 
 def _hash01(*values: int) -> float:
     """Deterministic pseudo-random value in [0, 1) from integer inputs."""
@@ -516,10 +431,6 @@ def _add_saucer_windows(s: Shell) -> None:
         s.set(x, y, z, _window_state(slot, 101, 0.48), "window")
 
 
-REGISTRY_UNDERSIDE_X0, REGISTRY_UNDERSIDE_X1 = 89, 149
-REGISTRY_UNDERSIDE_Z0, REGISTRY_UNDERSIDE_Z1 = -4, 4
-
-
 def _saucer_ring_windows(
     s: Shell,
     ring_q: float,
@@ -541,11 +452,6 @@ def _saucer_ring_windows(
                 continue
         else:
             if s.occ(x, y - 1, z):
-                continue
-            # Keep the saucer-underside registry box clear of ring windows.
-            if REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1 and (
-                REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
-            ):
                 continue
         r = math.hypot(x - s.cx, z)
         q = r / s.saucer_r
@@ -704,9 +610,8 @@ def _slab_for(state: str, top_side: bool) -> str:
 def _plan_hull_slabs(s: Shell) -> list[tuple[int, int, int, str]]:
     """Plan half-height slabs on top/bottom steps of pylon, saucer and hull.
 
-    Computed from the base plating before windows/lettering so the additions
-    are mirror-symmetric and never overwrite detail blocks.  The registry
-    underside box is kept clear of smoothing slabs.
+    Computed from the base plating before windows/details so the additions
+    are mirror-symmetric and never overwrite detail blocks.
     """
     additions: list[tuple[int, int, int, str]] = []
     seen: set[tuple[int, int, int]] = set()
@@ -717,11 +622,6 @@ def _plan_hull_slabs(s: Shell) -> list[tuple[int, int, int, str]]:
             continue
         if not s.exposed(x, y, z):
             continue
-        in_registry_box = (
-            label == "saucer"
-            and REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1
-            and REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
-        )
 
         def in_torpedo_zone(cx: int, cy: int, cz: int) -> bool:
             return (
@@ -732,7 +632,7 @@ def _plan_hull_slabs(s: Shell) -> list[tuple[int, int, int, str]]:
 
         # Top surface: fill half of the air cell above when a horizontal
         # neighbour column is one block higher.
-        if not s.occ(x, y + 1, z) and y + 1 <= 70 and not in_registry_box:
+        if not s.occ(x, y + 1, z) and y + 1 <= 70:
             for dx, dz in HORIZONTAL:
                 if s.part(x + dx, y + 1, z + dz) == label and s.occ(x + dx, y + 1, z + dz):
                     key = (x, y + 1, z)
@@ -741,7 +641,7 @@ def _plan_hull_slabs(s: Shell) -> list[tuple[int, int, int, str]]:
                         additions.append((*key, _slab_for(state, True)))
                     break
         # Underside: extend half a block down when a neighbour is lower.
-        if not s.occ(x, y - 1, z) and y - 1 >= 0 and not in_registry_box:
+        if not s.occ(x, y - 1, z) and y - 1 >= 0:
             for dx, dz in HORIZONTAL:
                 if s.part(x + dx, y - 1, z + dz) == label and s.occ(x + dx, y - 1, z + dz):
                     key = (x, y - 1, z)
@@ -812,55 +712,7 @@ def _add_domes_detail(s: Shell) -> None:
 
 
 # ---------------------------------------------------------------------------
-# 9. Registry lettering (saucer underside + nacelle outer flanks)
-# ---------------------------------------------------------------------------
-REGISTRY_NACELLE_X0 = -110
-REGISTRY_NACELLE_Y_TOP = 64
-REGISTRY_SAUCER_X0 = 90
-
-
-def _add_registry(s: Shell) -> None:
-    pixels, width = text_pixels(REGISTRY_TEXT)
-
-    # Nacelle outer flanks: readable from each side (mirrored in X on port).
-    for side in (1, -1):
-        for col, row in pixels:
-            x = REGISTRY_NACELLE_X0 + (col if side > 0 else width - 1 - col)
-            y = REGISTRY_NACELLE_Y_TOP - row
-            if side > 0:
-                zs = [z for z in range(60, 42, -1) if s.part(x, y, z) == "nacelle"]
-                if not zs:
-                    continue
-                z = zs[0]
-                if s.occ(x, y, z + 1):
-                    continue
-            else:
-                zs = [z for z in range(-60, -42) if s.part(x, y, z) == "nacelle"]
-                if not zs:
-                    continue
-                z = zs[0]
-                if s.occ(x, y, z - 1):
-                    continue
-            s.set(x, y, z, BLACK, "registry")
-
-    # Saucer underside, forward of the lower sensor dome.  Viewed from below
-    # with the bow to the right, +Z is up, so glyph row 0 (top) maps to +Z.
-    for col, row in pixels:
-        x = REGISTRY_SAUCER_X0 + col
-        z = 3 - row  # rows 0..6 -> z +3..-3
-        # Ring windows may already have re-labelled a surface block; accept
-        # both so lettering always lands cleanly on the hull skin.
-        ys = [y for y in range(38, 58) if s.part(x, y, z) in ("saucer", "window")]
-        if not ys:
-            continue
-        y = min(ys)
-        if s.occ(x, y - 1, z):
-            continue
-        s.set(x, y, z, BLACK, "registry")
-
-
-# ---------------------------------------------------------------------------
-# 10. Navigation / running lights
+# 9. Navigation / running lights
 # ---------------------------------------------------------------------------
 def _add_nav_lights(s: Shell) -> None:
     # Saucer rim port (red, -Z) and starboard (lime/green, +Z).
@@ -913,7 +765,6 @@ def build_exterior(params: SilhouetteParams | None = None, *, name: str = "Starb
     _add_nacelle_grilles(shell)
     _add_bussard_caps(shell)
     _add_domes_detail(shell)
-    _add_registry(shell)
     _add_nav_lights(shell)
     _apply_hull_slabs(shell, slab_additions)
     return world
@@ -926,13 +777,7 @@ __all__ = [
     "QUARTZ_SLAB_TOP",
     "STONE_SLAB_BOTTOM",
     "STONE_SLAB_TOP",
-    "REGISTRY_UNDERSIDE_X0",
-    "REGISTRY_UNDERSIDE_X1",
-    "REGISTRY_UNDERSIDE_Z0",
-    "REGISTRY_UNDERSIDE_Z1",
-    "REGISTRY_TEXT",
     "Shell",
     "block_stats",
     "build_exterior",
-    "text_pixels",
 ]

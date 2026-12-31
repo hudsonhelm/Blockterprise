@@ -5,7 +5,8 @@ Starts the vanilla 26.4.1 server against ``build/starblock`` (universe
 ``build/``), waits for RCON on 127.0.0.1, checks:
 
 * the M2 exterior shell is still intact (skin, windows, deflector, grilles,
-  bussards, registry, nav lights, domes, shuttlebay, envelope), including the
+  bussards, former livery areas blended as plating, nav lights, domes,
+  shuttlebay, envelope), including the
   M4.1 torpedo bay, refined nacelle caps and partial-block hull smoothing;
 * all 16 four-block deck levels, M3 corridors (with side walls) and both
   sealed turbolift shafts with every stop marker are still intact;
@@ -224,12 +225,13 @@ def build_checks() -> list[Check]:
     add("torpedo tube port back black", 34, 28, -2, K)
     add("torpedo tube port glow", 34, 29, -2, S)
     add("torpedo tube port back black b", 34, 29, -3, K)
-    # Registry underside exclusion box stays plating/lettering only.
-    add("registry box lettering N", 90, 42, 3, K)
-    add("registry box lettering A", 148, 50, 0, K)
-    add("registry box plating", 110, 49, -2, W)
-    add("registry box clear cell", 123, 49, 0, AIR)
-    add("registry box plating bow", 140, 50, 1, W)
+    # Former livery areas blend into plating, and the old exclusion box now
+    # carries normal hull smoothing and underside ring windows again.
+    add("former livery saucer N", 90, 42, 3, W)
+    add("former livery saucer A", 148, 50, 0, G)
+    add("former livery box plating", 110, 49, -2, W)
+    add("former livery box smoothing slab", 123, 49, 0, Q_SLAB_T)
+    add("former livery box window resumed", 140, 50, 1, L)
     # Blue bussard collector caps with light-gray frame (both sides).
     add("bussard starboard frame", -1, 65, 52, G)
     add("bussard starboard blue", -1, 66, 47, B)
@@ -792,27 +794,27 @@ def build_checks() -> list[Check]:
     # --- Hollow lit nacelle interiors (teleport-only) -----------------------
     for x, y, z in (
         (-60, 60, 50),
-        (-100, 60, 50),
+        (-100, 62, 50),
         (-140, 60, 50),
         (-60, 59, 50),
         (-60, 60, -50),
-        (-100, 60, -50),
+        (-100, 62, -50),
         (-140, 60, -50),
         (-46, 60, 50),
         (-46, 60, -50),
     ):
         add(f"nacelle interior hollow ({x},{y},{z})", x, y, z, AIR)
     for x, z in ((-145, 50), (-136, 50), (-46, 50), (-19, 50), (-145, -50), (-136, -50), (-46, -50), (-19, -50)):
-        add(f"nacelle interior light ({x},{z})", x, 62, z, S)
+        add(f"nacelle interior light ({x},{z})", x, 63, z, S)
     for x, y, z, state in (
         (-141, 58, 50, P),
         (-123, 58, 50, P),
-        (-145, 63, 50, W),
+        (-145, 64, 50, W),
         (-80, 62, 56, Q),
         (-80, 62, 44, LB),
         (-141, 58, -50, P),
         (-123, 58, -50, P),
-        (-145, 63, -50, W),
+        (-145, 64, -50, W),
         (-80, 62, -56, Q),
         (-80, 62, -44, LB),
     ):

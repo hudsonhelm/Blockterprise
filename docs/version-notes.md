@@ -114,7 +114,8 @@ Each section (`Y`, `block_states`, `biomes`):
   fit the projected bounding-box corners exactly under perspective instead of the
   conservative bounding sphere, so the ship fills the frame. `--roll <degrees>` sets camera
   roll; `--view bottom --roll 90` lays the ship horizontally with +X to the right so the
-  saucer-underside registry reads upright. `--view front` is unchanged: it is the view from
+  saucer underside reads upright (historical M2 render: the livery lettering has since been
+  removed). `--view front` is unchanged: it is the view from
   `−X` (astern) looking toward the bow.
 - **M2/M4.1 block states verified in 26.4.1:** `pearlescent_froglight`, `sea_lantern`,
   `blue/light_blue/red/orange/lime_stained_glass`, white/black/light_gray/gray/red/blue/

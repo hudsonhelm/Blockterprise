@@ -183,16 +183,39 @@ rewrite of `rooms.py`/`test_rooms.py`; the commit messages state what each group
 | 3. Light interior | Done: flush `pearlescent_froglight` corridors every 2 blocks and dense room ceilings; flood-fill test requires light >= 8 on every reachable floor/head cell in rooms, corridors, stairs, shuttlebay, engineering, bridge and branch; renders were not post-brightened. | `test_rooms.py` light checks, `renders/m4-*.png`; dark palette surfaces still read dim in some views |
 | 4. Enlarge/improve rooms | Done: engineering expanded to irregular `X 18..35, Z 1..13` (123 interior cells, roughly double the 63-cell M4 room) with 3x3 warp core, catwalk ring/railing, console bank; bridge ceiling light moved off chair to wall/ceiling positions; partial-block chairs, beds, consoles, tables, desks, lockers and buttons across rooms; circular six-pad transporter with emitters. | structure/furniture/light tests + RCON probes + room renders inspected |
 | 5. Shuttlebay to doors | Done: hangar extended aft to `X=-73` with narrowing/stepped floor, static hatch panels at the exterior end; BFS walkability from deck-14 corridor reaches inside the hatch. | shuttlebay walkability test, RCON probes, `renders/m4-shuttlebay{,-aft,-hatch}.png` |
-| 6. Registry windows | Done: `REGISTRY_UNDERSIDE_X0..X1 = 89..149`, `Z0..Z1 = -4..4`; hull/window planner skips non-registry windows and slabs in that whole box; test checks all box cells. | `test_exterior.py`, RCON probes, `renders/m4-registry-underside.png` (M2 world) |
+| 6. Registry windows | Initially done with `REGISTRY_UNDERSIDE_X0..X1 = 89..149`, `Z0..Z1 = -4..4`; **superseded by post-review livery removal**: the lettering is gone, the exclusion constants were removed, and normal underside ring windows/smoothing slabs resume in that area. Test now checks livery-free plating/windows/slabs and symmetry. | `test_exterior.py`, RCON probes, `renders/m4-registry-underside.png` (M2 world, re-rendered without lettering) |
 | 7. Server log false alarm | Done: shared `ignored`/`bad_log_lines()` filter in `verify_m3.py` ignores only lines with both `oshi.ffm.platform.windows.Win32Exception` and `0x00000057 (87)`; other exceptions, block and palette errors still fail. | `test_verify_logs.py` (4 tests), all gate scripts import the shared filter |
 | 8. Citations | Done with caveat: FSD *USS Enterprise NCC-1701 (2270-2271 Refit)* <http://fsd.trekships.org/enterprise/1701-refit.html> and Roddenberry Archive *2271 USS Enterprise NCC-1701 Major Refit* <https://roddenberry.x.io/2271-uss-enterprise-ncc-1701-major-refit/> recorded in `docs/m1-silhouette.md`/`m2-exterior.md`; the original M1 orthographic sheets were not saved in the repo, so their exact titles/links cannot be recovered and this is stated plainly. | docs |
 | 9. Nacelles | Done for judgment: `NACELLE_SUPERELLIPSE = 2.4` (from 4.0), blue/light-blue bussard face inside light-gray border with `sea_lantern` backing; before/after comparison composites labelled with the cited references. | `renders/m4-compare-nacelle.png`, `m4-compare-bussard.png` |
-| 10. Hull smoothing | Done with the documented limit: `smooth_quartz_slab`/`smooth_stone_slab` top/bottom slabs on pylon, saucer and hull height steps; registry box and torpedo zone excluded; mirror symmetry verified (0 asymmetric pairs); tests/server checks pass; no envelope change, gaps or light leaks found. Swept front/back edges still step from above because slabs only smooth height; no rotated block displays were used. | `renders/m4-compare-hull-side.png`, `m4-compare-hull-stern.png`, `m4-compare-hull-closeup.png`, `m4-compare-side.png` |
+| 10. Hull smoothing | Done with the documented limit: `smooth_quartz_slab`/`smooth_stone_slab` top/bottom slabs on pylon, saucer and hull height steps; torpedo zone excluded (old livery box exclusion removed with the lettering); mirror symmetry verified (0 asymmetric pairs); tests/server checks pass; no envelope change, gaps or light leaks found. Swept front/back edges still step from above because slabs only smooth height; no rotated block displays were used. | historical before/after `renders/m4-compare-hull-*.png`, `m4-compare-side.png`; `renders/m4-hull-smoothing-*.png` also predates the livery removal |
 | User extra: heightened dome bridge | Done as far as safe: dome centre opened `y66 r2<=20`, `y67 r2<=16`, `y68 r2<=9` skipping protected skin and the 4x4 shaft cap, flush apex lantern at `(82,69,0)`, curved perimeter stations, central captain chair/dais, split helm/nav at `X=88`, enlarged 7-wide viewscreen at `X=90`, integrated turbolift alcove with top-slab header, dense flush ceiling lights (old hanging cube at `(85,65,0)` removed). | bridge tests + RCON probes; `m4-bridge.png` reads as a bridge; `m4-bridge-dome.png` is a dim/abstract ceiling view |
 | User extra: terrain Y=-20 | Done: flat 425,425-block platform, grass `Y=-20`, dirt `Y -21..-23`, stone `Y=-24`, `X -192..192`, `Z -110..110`; ship floats 20 blocks above it. | terrain tests/probes, `renders/m4-exterior-side.png`, `m4-terrain-overview.png` |
 | User extra: floor numbers | Done: 3x3 black glyphs on white backing at all 19 stops (18 wall signs + bridge floor `62` panel with white margin); wall `Z=1` mirrored so signs read left-to-right from corridors; `5` glyph fixed; `0` and `9` still share a shape (crude 3x3 font). | floor-number tests + RCON probes; `m4-floor-number-trunk.png` ("50"), `m4-floor-number-saucer.png` ("54"), `m4-floor-number-bridge.png` ("62") |
 | User extra: stairs | Done: 15 flights (60 stair blocks), 2->6 at `X 14..17, Z=2`, trunk 6->50 at `X 20..23, Z=-3`, saucer 50->62 at `X 75..78, Z=-3`; upper slab holes at `x0+1,x0+2`; all stair cells lit >= 8. | stairs tests/probes, `m4-stairs-deck2.png`, `m4-stairs-trunk.png`, `m4-stairs-saucer.png` |
-| User extra: nacelle interiors | Done: hollow lit single-deck strip in both nacelles (`X -147..-6`, `Y 59..61`, `Z ±45..55`), `sea_lantern` ceiling lamps, no pylon connection, teleport-only, protected skin/windows untouched. | nacelle tests/probes, `m4-nacelle-interior.png` |
+| User extra: nacelle interiors | Done: hollow lit teleport-only strip in both nacelles (`X -147..-6`, `Z ±45..55`), **ceiling raised one cube at user request to `Y 59..62` clear** with `sea_lantern` ceiling lamps at `Y 63`, no pylon connection, protected skin/windows untouched. | nacelle tests/probes, re-rendered `m4-nacelle-interior.png` |
+
+### Post-review user requests (2026-12-31, after the table above)
+
+- **Remove the livery text and blend into the hull:** removed `FONT_5X7`, `text_pixels`,
+  `REGISTRY_TEXT`, `_add_registry` and the registry box constants from
+  `generator/src/enterprise_a/exterior.py`. The saucer underside and both nacelle outer
+  flanks now use the normal aztec plating/windows/slabs, with no black lettering; the
+  exterior is now mirror-symmetric except the port/starboard navigation lights.
+  `test_exterior.py` replaces the registry tests with a livery-free plating/symmetry test;
+  `verify_m2.py`, `verify_m3.py` and `verify_m4.py` probes expect the blended plating and
+  the resumed underside slab/window in the former box.
+- **Raise the nacelle interior ceiling one cube:** `NACELLE_INTERIOR_Y` changed from
+  `(59, 61)` to `(59, 62)` and the flush `sea_lantern` ceiling lamps moved from `Y 62` to
+  `Y 63` in `rooms.py`; tests/probes updated and `renders/m4-nacelle-interior.png`
+  re-rendered.
+- **Current default world after both requests:** **592,198 blocks** = **166,773 ship** in
+  the unchanged **305 × 71 × 141** envelope + **425,425 terrain**; 350 chunks, 41 states,
+  protected M2 set **59,249** with 0 protected blocks changed. Verified: **92/92** unit
+  tests; `verify_m4.py` 2,191/2,191; `verify_m3.py` 1,190/1,190 on `--m3`;
+  `verify_m2.py` 72/72 on `--m2`; `verify_m1.py` 25/25 on `--m1`. Updated renders:
+  `m4-exterior-side.png`, `m4-exterior-bow.png`, `m4-nacelle-after.png`,
+  `m4-registry-underside.png` (M2 world, livery-free underside) and
+  `m4-nacelle-interior.png`.
 
 ### Defaults used
 
@@ -241,8 +264,8 @@ rewrite of `rooms.py`/`test_rooms.py`; the commit messages state what each group
 - `m4-crew-quarters.png`: blue carpet dominates the foreground, far bunks/desk are dim;
   `m4-cargo-bay.png` has a dark crate edge at right foreground.
 - `m4-shuttlebay-hatch.png`: hatch is a dark opening with static panels and little detail.
-- `m4-nacelle-interior.png`: long bare gray interior strip; lit lamps are visible on the
-  right wall/ceiling but there is no equipment or seating.
+- `m4-nacelle-interior.png`: long bare gray interior strip now 4 clear blocks tall
+  (`Y 59..62`) with ceiling lamps at `Y 63`; still no equipment or seating.
 - `m4-floor-number-*`: wall signs fill the frame at corridor width; bridge floor `62` panel
   is clear. `0`/`9` still identical.
 - No in-game player walkthrough was performed; walkability is geometric BFS and server

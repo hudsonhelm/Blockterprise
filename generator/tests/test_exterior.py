@@ -13,15 +13,10 @@ from enterprise_a.exterior import (
     ORANGE,
     QUARTZ,
     RED,
-    REGISTRY_TEXT,
-    REGISTRY_UNDERSIDE_X0,
-    REGISTRY_UNDERSIDE_X1,
-    REGISTRY_UNDERSIDE_Z0,
-    REGISTRY_UNDERSIDE_Z1,
+    QUARTZ_SLAB_TOP,
     SEA,
     WHITE,
     build_exterior,
-    text_pixels,
 )
 from enterprise_a.ship import (
     BEAM,
@@ -198,87 +193,31 @@ def test_windows(world):
     assert lit > 100
 
 
-def _registry_targets():
-    """Return (underside_targets, flank_targets) derived from the hull."""
-    pixels, width = text_pixels(REGISTRY_TEXT)
-    world, parts = build_silhouette_parts()
-    silhouette = world.blocks
-    underside = []
-    flanks = []
-    for col, row in pixels:
-        x = 90 + col
-        z = 3 - row
-        ys = [y for y in range(Y_MIN, 58) if (x, y, z) in silhouette]
-        assert ys, f"no hull column at col={col} row={row}"
-        underside.append((x, min(ys), z))
-    for side in (1, -1):
-        for col, row in pixels:
-            x = -110 + (col if side > 0 else width - 1 - col)
-            y = 64 - row
-            if side > 0:
-                zs = [z for z in range(60, 42, -1) if parts.get((x, y, z)) == "nacelle"]
-                z = zs[0]
-            else:
-                zs = [z for z in range(-60, -42) if parts.get((x, y, z)) == "nacelle"]
-                z = zs[0]
-            flanks.append((side, x, y, z))
-    return underside, flanks
+def test_livery_text_removed_and_hull_blends(world):
+    # The old NCC-1701-A livery text was removed: every outer nacelle flank
+    # block in the former lettering band is plain hull plating, mirrored
+    # between port and starboard, with no black ink.
+    _silhouette, parts = build_silhouette_parts()
+    plating = {WHITE, QUARTZ, LIGHT_GRAY, GRAY}
+    for x in range(-110, -51):
+        for y in range(58, 65):
+            zs_pos = [z for z in range(60, 42, -1) if parts.get((x, y, z)) == "nacelle"]
+            zs_neg = [z for z in range(-60, -42) if parts.get((x, y, z)) == "nacelle"]
+            if not zs_pos and not zs_neg:
+                continue
+            assert zs_pos and zs_neg
+            zp, zn = zs_pos[0], zs_neg[0]
+            sp, sn = world.get_block(x, y, zp), world.get_block(x, y, zn)
+            assert sp in plating and sn in plating, (x, y, zp, sp, zn, sn)
+            assert sp == sn, f"flank asymmetry at ({x}, {y}): {sp} vs {sn}"
 
-
-def test_registry_lettering(world):
-    pixels, width = text_pixels(REGISTRY_TEXT)
-    assert width == 59
-    assert len(pixels) == 118
-    underside, flanks = _registry_targets()
-
-    # Saucer underside, forward of the lower dome; glyph top row maps to +Z.
-    for x, y, z in underside:
-        assert world.get_block(x, y, z) == BLACK, (
-            f"missing saucer registry pixel at (x={x}, y={y}, z={z})"
-        )
-    # Both nacelle outer flanks; port is mirrored in X so it also reads left-to-right.
-    for side, x, y, z in flanks:
-        assert world.get_block(x, y, z) == BLACK, (
-            f"missing nacelle registry pixel side={side} at (x={x}, y={y}, z={z})"
-        )
-    # Outside lettering there is no registry ink on the outer flaps.
-    assert world.get_block(-51, 64, 56) != BLACK
-    assert world.get_block(-52, 64, 56) != BLACK
-
-
-def test_registry_underside_box_has_only_plating_and_lettering(world):
-    underside, _flanks = _registry_targets()
-    expected_black = set(underside)
-    plating = {WHITE, QUARTZ, LIGHT_GRAY, GRAY, BLACK}
-    surface: dict[tuple[int, int], tuple[int, str]] = {}
-    for (x, y, z), state in world.blocks.items():
-        if (
-            REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1
-            and REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
-            and y < 58
-        ):
-            assert state in plating, (
-                f"window/detail block inside registry box at {(x, y, z)}: {state}"
-            )
-            if (x, z) not in surface or y < surface[(x, z)][0]:
-                surface[(x, z)] = (y, state)
-    assert surface, "registry box has no hull surface blocks"
-    black_surface = {
-        (x, y, z)
-        for (x, z), (y, state) in surface.items()
-        if state == BLACK
-        for z in (z,)
-    }
-    assert black_surface == expected_black
-    # No glowing window states anywhere inside the box.
-    for state in (LIT, SEA, BLUE, LIGHT_BLUE, RED, LIME):
-        assert all(
-            state != s
-            for (x, y, z), s in world.blocks.items()
-            if REGISTRY_UNDERSIDE_X0 <= x <= REGISTRY_UNDERSIDE_X1
-            and REGISTRY_UNDERSIDE_Z0 <= z <= REGISTRY_UNDERSIDE_Z1
-            and y < 58
-        )
+    # Former saucer-underside lettering cells are now normal hull plating.
+    for xyz in ((90, 42, 3), (90, 42, -3), (148, 50, 0), (110, 49, -2)):
+        assert world.get_block(*xyz) in plating, (xyz, world.get_block(*xyz))
+    # With the lettering gone, underside ring windows and smoothing slabs
+    # resume through the former registry box (no windowless gap).
+    assert world.get_block(140, 50, 1) == LIT
+    assert world.get_block(123, 49, 0) == QUARTZ_SLAB_TOP
 
 
 def test_nav_lights(world):
@@ -316,19 +255,11 @@ def test_shuttlebay_hatch(world):
     assert len(hatch) >= 30
 
 
-def test_overall_z_symmetry_except_lettering_and_nav(world):
+def test_overall_z_symmetry_except_nav(world):
     blocks = world.blocks
-    underside, flanks = _registry_targets()
-    exceptions: set[tuple[int, int, int]] = set()
-    # Lettering and nav lights are the only intentional asymmetries.
-    for side, x, y, z in flanks:
-        exceptions.add((x, y, z))
-        exceptions.add((x, y, -z))
-    for x, y, z in underside:
-        exceptions.add((x, y, z))
-        exceptions.add((x, y, -z))
-    for z in (70, -70):
-        exceptions.add((82, 54, z))
+    # With the livery lettering removed, only the navigation lights are
+    # intentionally asymmetric across Z = 0.
+    exceptions = {(82, 54, 70), (82, 54, -70)}
     for (x, y, z), state in blocks.items():
         if (x, y, z) in exceptions:
             continue
