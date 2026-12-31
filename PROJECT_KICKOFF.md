@@ -2,9 +2,22 @@
 
 **Created:** 2026-12-30
 **Project folder:** `D:\Projects\Blockterprise` (moved from `C:\Users\Nelson\Documents\Default Project` on 2026-12-30)
-**Purpose of this file:** self-contained handoff for a fresh OpenCode session. Read this first, then continue from "Immediate next steps" and "Open questions".
+**Purpose of this file:** self-contained handoff and current project plan for a fresh OpenCode session. Read this first, then continue from §7 (decisions/open items), §8 (milestones) and §9 (immediate next steps).
 
-> Status at writing: **discussion and environment audit only. Nothing installed, nothing built, no system changes made.** See §10 Session log for later updates.
+_Last plan refresh: 2026-12-31 (post-M4.1)._
+
+> **Current status (2026-12-31): M4.1 complete and verified; next milestone is M5 turbolifts.**
+> The default `build/starblock` world has the Enterprise-A refit, all M4.1 interiors, livery-free
+> hull, taller nacelle interiors, inward-facing conference chairs and the expanded terrain
+> platform (100 blocks past the ship footprint: `X -252..252`, `Z -170..170`). Current stats:
+> **1,027,798 blocks** (166,773 ship + 861,025 terrain), **704 chunks**, 41 vanilla states,
+> protected M2 set **59,249** with 0 altered. Verified: **92/92** unit tests, `verify_m4.py`
+> **2,191/2,191**, historical `verify_m3.py` 1,190/1,190, `verify_m2.py` 72/72,
+> `verify_m1.py` 25/25. The verified build has been imported as versioned save
+> `%APPDATA%\.minecraft\saves\Starblock 12-31.1` using `tools\import_world.ps1` (backs up an
+> existing target to `backups\` before replacing with `-Force`). Remaining plan: **M5** turbolift
+> datapack logic, then **M6** packaging and handoff; optional polish is in the later backlog.
+> The environment audit in §4 is the original 2026-12-30 record; see §10 Session log for history.
 
 ---
 
@@ -24,7 +37,7 @@ Build a **Java Edition Minecraft world** whose centerpiece is the **USS Enterpri
 | Edition | **Minecraft Java Edition** |
 | Scale | **1 block = 1 m** |
 | Length | **~305 blocks** (Enterprise-A is commonly listed at 305 m / 304.8 m). The earlier "289 blocks" was the TOS Enterprise's 288.6 m — superseded by the Enterprise-A choice. |
-| World name | **Starblock** (chosen by user 2026-12-30; save path `%APPDATA%\.minecraft\saves\Starblock` when delivered) |
+| World name | **Starblock** (chosen by user 2026-12-30). Versioned saves are imported into `%APPDATA%\.minecraft\saves\` with `tools\import_world.ps1`; the current M4.1 build is imported as **Starblock 12-31.1** (never overwrite an existing save without a `backups\` zip). |
 | Target version | **Minecraft Java 26.4.1** (DataVersion 5141), Java 25, Chunky 2.5.0 snapshot — pinned and verified in M0 |
 | World style | Creative, void/superflat with a flat terrain platform added in M4.1 and expanded post-review to 100 blocks past the ship footprint each side (grass at Y −20, dirt at Y −21..−23, stone at Y −24, `X −252..252`, `Z −170..170`); the ship remains the centerpiece |
 | First interior pass | Multiple decks with a **game-friendly deck grid**, not 1:1 canonical deck count and not exact soundstage floor plans. A few signature rooms roughed out; rest left as placeholder shells. |
@@ -49,11 +62,13 @@ Approximate, commonly cited dimensions (treat as working figures, verify before 
 > "saucer ≈ 125–130 across" figure was not confirmed. Final model dimensions are recorded in
 > [`docs/coordinates.md`](docs/coordinates.md) and [`docs/m1-silhouette.md`](docs/m1-silhouette.md).
 
-- 305 blocks ≈ **19 chunks** long. Trivial for a world.
-- Bounding box = 305 × 141 × 71 ≈ 3.05 million blocks; actual hull shell expected on the order of **a few hundred thousand blocks** — small world file, no performance concern.
+- 305 blocks ≈ **19 chunks** long. With the expanded terrain platform the default world is
+  **704 chunks** (505 × 341 platform at `Y -24..-20`), still small and fast to load/render.
+- Ship bounding box = 305 × 141 × 71 ≈ 3.05 million blocks; actual hull shell is ~167k blocks
+  (current default world 1,027,798 blocks including terrain) — small world file, no performance concern.
 - Java 1.18+ build range is Y −64 to 319, so the full ship fits with room to spare.
 - **Coordinate convention (confirmed with the user 2026-12-30; final — see [`docs/coordinates.md`](docs/coordinates.md)):** ship long axis along **X**, **bow toward +X**, stern toward −X; centreline at **Z = 0**; keel/lowest block at **Y = 0**; top of the bridge dome at **Y = 70** (top face `Y = 71`). Envelope exactly `x[-152..152]`, `y[0..70]`, `z[-70..70]` = 305 × 71 × 141.
-- 1:1 gives useful detail: saucer 141 blocks across, deck spacing of ~4 blocks makes real window rows, and `NCC-1701-A` can be pixel lettering on the hull.
+- 1:1 gives useful detail: saucer 141 blocks across and deck spacing of ~4 blocks makes real window rows. (`NCC-1701-A` pixel lettering was added in M2 and removed post-M4.1 at the user's request so the plating blends; the scale still supports lettering if ever wanted again.)
 
 ### Deck grid
 
@@ -79,11 +94,10 @@ Bridge, ready room, conference/briefing room, transporter room, sickbay, a sampl
 
 - Refit silhouette essentials: sleek white hull, swept-back nacelle pylons, photon-torpedo bay at the **forward base of the dorsal neck on the secondary hull** (corrected in M4.1 from the earlier "saucer aft" working wording; the refit support pylon housed the main photon torpedo launcher — FSD *USS Enterprise NCC-1701 (2270-2271 Refit)*, http://fsd.trekships.org/enterprise/1701-refit.html, credited to *Star Trek: The Magazine*, Dec 2001 Issue 32; Roddenberry Archive *2271 USS Enterprise NCC-1701 Major Refit*, https://roddenberry.x.io/2271-uss-enterprise-ncc-1701-major-refit/), large deflector housing on the secondary hull, impulse engines at the saucer's rear, nacelle warp grilles, bridge dome and lower sensor dome.
 - Suggested palette (to be tested in-render):
-  - **Hull:** white concrete, smooth quartz, light gray concrete (aztec/panel variation), gray concrete (shadow lines/recesses), black concrete for windows and registry.
+  - **Hull:** white concrete, smooth quartz, light gray concrete (aztec/panel variation), gray concrete (shadow lines/recesses), black concrete for windows/dark panes (the `NCC-1701-A` registry lettering was removed post-M4.1 so the saucer underside and nacelle flanks are continuous plating).
   - **Glow:** blue stained glass over sea lanterns for deflector and warp grilles; red stained glass if classic collector caps are wanted; hidden sea lanterns/froglights behind glass for interior lighting.
-  - Interior lighting hidden under floors/behind ceiling panels; consider slabs/carpets or light level to avoid mob spawns (set `doMobSpawning false` / peaceful if preferred).
-- Registry `NCC-1701-A` on saucer underside and nacelles as compact pixel lettering; sized to fit scale.
-- Refit features texturing/aztec paneling — plan iteration time for detail passes; a first automatic pass will look smooth/rigid.
+  - Interior lighting is dense flush `pearlescent_froglight` (light ≥ 8 on every reachable interior cell); world is creative/peaceful so mob spawning is not a concern.
+- Refit features texturing/aztec paneling — M4.1 added hull-smoothing slabs and the post-review build is livery-free; finer aztec texturing remains optional backlog. A first automatic pass still reads smoother/rigid than hand-built art.
 
 ---
 
@@ -97,7 +111,7 @@ A **Python generator** builds the entire voxel model parametrically, writes the 
 
 1. **Generator (Python, `uv`-managed venv)**
    - Voxelise the ship from parametric primitives (ellipsoids, cylinders, swept lofted shapes): saucer, secondary hull, pylon struts, nacelles, deflector, domes.
-   - Layer on decks, corridors, room carve-outs, block palette, windows, registry lettering, lighting.
+   - Layer on decks, corridors, room carve-outs, block palette, windows, lighting, partial-block furniture and terrain (registry lettering was removed post-M4.1).
    - Output options:
      - **Direct Anvil region writer** into a generated world folder (full control, no third-party version lag), or
      - `amulet-core` / `nbtlib` based writer, or
@@ -217,7 +231,7 @@ For this project add: **never overwrite an existing world in the user's saves fo
 |---|---|---|---|
 | 1 | **Target Minecraft Java version decision** | Generator, datapack syntax, server jar and renderer all depend on it. Latest stable as of project start, verified from Mojang manifest; confirm renderer/library support before pinning. | User decides; agent proposes after checking. |
 | 2 | **Python runtime + project venv** | Build engine itself. `uv` already present. Packages: `numpy`, `nbtlib`, `Pillow`, plus `amulet-core` or a custom Anvil writer; `mcrcon`/RCON client. | `uv python install 3.12` (or current) + `uv venv` + `uv pip install ...`; user-scope, no admin; needs PyPI network. |
-| 3 | **Java 21 runtime** (Temurin JDK/JRE) | Runs dedicated server, WorldEdit (optional), Chunky renderer. | winget exact id (e.g. `EclipseAdoptium.Temurin.21.JDK`) or Adoptium portable zip; prefer non-elevated/portable if possible. |
+| 3 | **Java 25 runtime** (Temurin JDK/JRE) | Runs dedicated server, WorldEdit (optional), Chunky renderer; 26.4.1 requires Java 25. | Portable JDK 25 already installed in `tools/java/`; Adoptium/winget alternative if redoing setup. |
 | 4 | **Official Minecraft server jar** | Headless loading, RCON assertions, datapack development/testing. | Download per version manifest from Mojang (`piston-meta.mojang.com` → version JSON → server jar). |
 | 5 | **Local test server EULA acceptance** | Required for server to boot. | User approval to pass `eula=true` on the local test server only. Server bound to 127.0.0.1, `online-mode=false`, RCON on. |
 | 6 | **Headless renderer (Chunky CLI or alternative)** | Agent must see the build to iterate on silhouette/details; read tool views PNGs. | Install Chunky CLI with Java; test on a trivial world first. If it doesn't support the chosen version, pick another renderer or adjust version. |
@@ -241,16 +255,22 @@ For this project add: **never overwrite an existing world in the user's saves fo
 
 ---
 
-## 7. Open questions for the user (resolve at start of next session)
+## 7. Decisions log and remaining open questions
 
-1. **Minecraft version:** **resolved 2026-12-30 — 26.4.1** (latest stable; DataVersion 5141), Java 25, Chunky snapshot verified. **Coordinate convention also resolved 2026-12-30:** bow +X, stern −X, centreline Z = 0, keel Y = 0, top of bridge dome Y = 70 (top face 71), envelope 305 × 71 × 141 — see [`docs/coordinates.md`](docs/coordinates.md).
-2. **Launcher/save path:** **world name resolved: Starblock.** Planned final path `%APPDATA%\.minecraft\saves\Starblock` via vanilla launcher; not copied yet (no existing save to overwrite at audit time).
-3. **World rules:** creative, peaceful or `doMobSpawning false`, keepInventory? Any preference for superflat preset vs pure void datapack world? (A void world generated by the tool avoids terrain-clearing.)
-4. **Approvals:** okay to install Python (uv, user-scoped), portable/user Java 21, download official server jar, accept local test-server EULA, run local offline-mode RCON server on 127.0.0.1, and `git init` in the project folder?
-5. **Turbolift expectation:** is the reliable "select deck → seamless teleport into aligned car" baseline enough for v1, with animated `/ride` car as later polish? Or insist on a visibly moving car from the start?
-6. **Exterior style:** realistic refit vs slightly stylised/simplified; registry lettering `NCC-1701-A` wanted on both saucer underside and nacelles?
-7. **Delivery:** world folder directly into saves, or zip/schematic too?
-8. **Anything to preserve:** existing worlds/builds to avoid touching (audit found no saves yet, but user may install client later).
+### Resolved during M0–M4.1
+
+1. **Minecraft version/coordinate convention:** resolved 2026-12-30 — Java **26.4.1** (DataVersion 5141), Java 25, Chunky snapshot verified; bow +X, stern −X, centreline Z = 0, keel Y = 0, top of bridge dome Y = 70 (top face 71), envelope exactly 305 × 71 × 141 (`x[-152..152]`, `y[0..70]`, `z[-70..70]`) — see [`docs/coordinates.md`](docs/coordinates.md).
+2. **World name/save path:** name **Starblock**; verified M4.1 build imported as `%APPDATA%\.minecraft\saves\Starblock 12-31.1` via `tools\import_world.ps1`. Existing saves (`Starblock 12-30`, `Starblock 12-31`, and later versions) must not be overwritten without a backup; the script refuses overwrite unless `-Force` is passed, then zips the old save into `backups\` first.
+3. **World rules/style:** vanilla Java 26.4.1, creative, peaceful, no mods, no block entities, no rotated block displays. Flat terrain platform at `Y = -20..-24` (grass top, 3 dirt layers, stone bottom), expanded post-review to **100 blocks past the ship footprint each side** (`X -252..252`, `Z -170..170`, `TERRAIN_MARGIN = 100`).
+4. **Toolchain/approvals:** Python via `uv` in `generator/.venv`, portable Temurin JDK 25 in `tools/java/`, official server jar in `tools/server/`, local test server bound to 127.0.0.1 offline with RCON, local EULA accepted, git repo with SHA-256 object format on `main` (`hudsonhelm/Blockterprise`).
+5. **Exterior:** aztec concrete/quartz plating, refined superellipse nacelles, blue bussards, hull-smoothing slabs, mirror-symmetric except navigation lights. User asked to remove the `NCC-1701-A` livery lettering post-review; saucer underside and both nacelle outer flanks now blend into continuous plating and normal rim windows/slabs resume in the old exclusion box.
+6. **Interior/feature requests completed:** raised torpedo bay, circular six-pad transporter, enlarged engineering, rebuilt/open bridge dome, shuttlebay to hatch, partial-block furniture in every room, 3×3 floor numbers at all 19 stops, temporary stairs between all 15 adjacent deck pairs, hollow lit nacelle interiors (4 clear blocks `Y 59..62`, ceiling lamps `Y 63`, teleport-only), and inward-facing conference-room chairs.
+
+### Still open / to decide during M5–M6
+
+- **Turbolift experience:** default plan is the reliable **Option A** baseline (select deck → seamless teleport into an aligned sealed car at the destination, preserving facing, with call buttons/doors/indicator); the animated `/ride` car (**Option B**) is optional polish only if the baseline tests cleanly. Confirm if visibly moving travel is required for v1.
+- **Final delivery naming/packaging:** exact final save name (likely a new versioned name after M5, optionally replacing `Starblock 12-31.1` via `-Force` with its backup), whether to also ship a `.zip` world copy and/or schematics, and any last interior polish requests before M6.
+- **Anything to preserve:** existing saves in `%APPDATA%\.minecraft\saves` (`Starblock 12-30`, `Starblock 12-31`, `Starblock 12-31.1`) are user data; never overwrite without backup.
 
 ---
 
@@ -258,39 +278,40 @@ For this project add: **never overwrite an existing world in the user's saves fo
 
 | Milestone | Deliverable / exit check |
 |---|---|
-| **M0 Setup & spike** | Python venv + libs; Java 21; server jar; target version pinned; trivial test world generated, loaded by headless server with RCON OK, rendered to PNG and visually checked. Repo layout + git init + AGENTS/README created. |
+| **M0 Setup & spike** | **Complete 2026-12-30.** Python venv + libs; Java 25 portable JDK; official 26.4.1 server jar; target version pinned (26.4.1 / DataVersion 5141); direct Anvil writer; M0 spike world generated, loaded by headless server (12/12 RCON assertions) and rendered to PNG; repo layout, git init, AGENTS/README, and repo remote (`hudsonhelm/Blockterprise`, SHA-256 object format) created. |
 | **M1 Primitive silhouette** | **Complete 2026-12-30.** Parametric voxel model of saucer, secondary hull, pylons, nacelles at 305 × 71 × 141; side/top/front renders reviewed (`renders/m1-*.png`); proportions read as refit Enterprise-A. See [`docs/m1-silhouette.md`](docs/m1-silhouette.md). |
-| **M2 Exterior shell** | **Complete 2026-12-30.** M2 shell pass on the unchanged M1 geometry: symmetric white/quartz/light-gray/gray plating, windows with lit/dark panes, `NCC-1701-A` registry on saucer underside and both nacelle flanks, recessed glowing deflector dish, inboard warp grilles, bussard caps, impulse vents, bridge band, lower dome glow, shuttlebay hatch and navigation lights; 12 vanilla states, exact 305 × 71 × 141 envelope; 35/35 unit tests, 70/70 RCON assertions, 14 review renders. See [`docs/m2-exterior.md`](docs/m2-exterior.md). |
+| **M2 Exterior shell** | **Complete 2026-12-30** (historical checkpoint; `NCC-1701-A` registry later removed post-M4.1). M2 shell pass on the unchanged M1 geometry: symmetric white/quartz/light-gray/gray plating, windows with lit/dark panes, recessed glowing deflector dish, inboard warp grilles, bussard caps, impulse vents, bridge band, lower dome glow, shuttlebay hatch and navigation lights; 12 vanilla states, exact 305 × 71 × 141 envelope; 35/35 unit tests, 70/70 RCON assertions, 14 review renders. See [`docs/m2-exterior.md`](docs/m2-exterior.md). |
 | **M3 Decks & shafts** | **Complete 2026-12-30.** 16-deck 4-block grid inside the hull, 2-wide corridors with ceiling lights, two sealed 2×2 turbolift shafts with 19 marked stops; 172,962 blocks, 48/48 tests, 1,188/1,188 RCON assertions, 6 review renders. See [`docs/m3-interior.md`](docs/m3-interior.md). |
 | **M4 Rough rooms** | **Complete 2026-12-30.** Bridge, ready room, conference/briefing room, transporter room, sickbay, sample crew quarters, cargo bay, two-level main engineering (warp core + catwalk) and two-deck-high shuttlebay with shuttle mockup and deck-14 branch corridor roughed out, lit and walkable; 174,647 blocks, 20 vanilla states, 80/80 tests, 1,819/1,819 RCON assertions, 10 review renders. See [`docs/m4-rooms.md`](docs/m4-rooms.md). |
 | **M4.1 Review fixes** | **Complete 2026-12-31.** Review items 1–10 plus user requests: torpedo bay, corridor walls, light ≥ 8, enlarged engineering/partial-block furniture, circular transporter, bridge rebuild/open dome, shuttlebay to hatch, registry window exclusion, shared log-filter fix, cited references, refined nacelles with before/after comparisons, hull smoothing slabs; floor numbers, temporary stairs, teleport-only lit nacelle interiors and Y=-20 terrain platform. Post-review user tweaks: `NCC-1701-A` livery lettering removed (hull blends plating/windows/slabs), nacelle interior ceiling raised one cube (`Y 59..62`, lamps `Y 63`), conference-room chairs turned inward toward the table, and terrain enlarged to 100 blocks past the ship footprint each side (`X -252..252`, `Z -170..170`). Default world 1,027,798 blocks (166,773 ship + 861,025 terrain), 704 chunks, 41 states, 92/92 tests, 2,191/2,191 RCON assertions; M3/M2/M1 historical gates 1,190/72/25 pass. Imported as `%APPDATA%\.minecraft\saves\Starblock 12-31.1` via `tools\import_world.ps1`. See [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) and [`docs/m4-rooms.md`](docs/m4-rooms.md). |
-| **M5 Turbolift datapack** | Call buttons/deck selector, reliable deck-to-deck travel (Option A), doors/indicator; RCON tests for every stop pair; mineflayer bot test if Node available. Optionally animated ride. |
-| **M6 Package & handoff** | World copied/zipped, generator source, datapack, README/how-to-play, render gallery, playtest checklist for user. |
+| **M5 Turbolift datapack** | **Next — not started.** Implement vanilla Java datapack logic on the already-carved shafts/stops (`interior.py`: trunk shaft `X 16..17, Z -1..0`, 13 stops floors 2–50; saucer/bridge shaft `X 81..82, Z -1..0`, 6 stops floors 42–62; 19 stops total, linked at deck 50 by the `X 19..79` corridor; shuttlebay branch on deck 14). Work packages: (a) datapack scaffold packaged into the generated world (pack.mcmeta, load/tick tags, scoreboards/storage) and verified to load cleanly on 26.4.1; (b) call buttons at every stop and in-car deck selector, doors and deck indicator; (c) reliable **Option A** travel — selecting a deck teleports the player into an aligned sealed car at the destination preserving facing, with cooldown/reset on join/relog, no suffocation or falls; (d) automated tests for same-shaft stop pairs and cross-shaft transfers via deck 50 (RCON assertions, mineflayer bot if Node is installed, server-log scan); (e) regenerate default world with the datapack included and re-run all gates. Optional **Option B** animated `/ride` car only if Option A tests cleanly. Decide whether the temporary stairs stay or are removed once lifts work. |
+| **M6 Package & handoff** | Final regenerate + full green gates (pytest, `verify_m4.py`, historical M3/M2/M1 gates and log scan); package the datapack and source; import the final save into `%APPDATA%\.minecraft\saves\` under the agreed final name via `tools\import_world.ps1` (backup first with `-Force`), optionally ship a `.zip` copy in `build/`; README/how-to-play (version 26.4.1 + Java 25, lift controls, deck/room map, creative/peaceful rules, what is placeholder); render gallery; user playtest checklist and known limitations. |
 
-**Later backlog:** interior polish/fuller rooms, animated turbolift cars, jefferies tubes, additional decks/rooms, shuttles, optional schematic exports, finer aztec hull texturing.
+**Later backlog (optional polish after M6):** fuller interiors for placeholder decks/rooms (labs, computer core, more crew quarters, deflector machinery), jefferies tubes, animated turbolift cars/sounds, walkable or more detailed nacelle/pylon spaces, finer aztec hull texturing or optional re-added livery lettering, additional shuttles, optional schematic exports, extra datapack conveniences (deck directory/map, guided tour).
 
 ---
 
 ## 9. Immediate next steps for a fresh session
 
-1. Read this file and `AGENTS.md` in `D:\Projects\Blockterprise`.
-2. Confirm with user: open questions (version especially), approvals to install tools/accept local EULA/git init.
-3. Refresh PATH awareness: `uv` full path, `git` full path; optionally start new shell after user PATH updates. `browse` is already connected; check `tools.browse.status` if a browser is needed.
-4. Setup M0 in small verified steps:
-   - `git init` + initial commit of this doc.
-   - Python via `uv` → venv → install `numpy nbtlib Pillow` (+ chosen world library).
-   - Java 21 + query Mojang manifest for latest stable; download server jar into `tools/server/`; write minimal `server.properties` (127.0.0.1, offline, RCON on, creative world defaults) and accept `eula=true` after approval.
-   - Install/verify renderer; smoke test with tiny generated world.
-5. Start M1 primitive silhouette in `generator/`; keep renders in `renders/` for review.
+1. Read this file, `AGENTS.md` and `README.md` in `D:\Projects\Blockterprise`; check `git status` / `git log -3` and confirm `git rev-parse --show-object-format` is `sha256`.
+2. Confirm the open M5/M6 decisions with the user: Option A teleport baseline vs requiring a visibly animated car for v1; whether temporary stairs between decks stay after lifts work; final save name/packaging for M6. Do not overwrite existing saves without a backup.
+3. Start **M5 turbolift datapack** in small verified steps:
+   - Add a datapack scaffold (source under `datapacks/`, packaged into `build/starblock` by the generator/world writer) and verify the 26.4.1 server loads it with no errors via RCON/log scan.
+   - Confirm shaft geometry/stop coordinates from `interior.py` + `rooms.py` (do not alter protected M2 exterior blocks); design controls (call buttons at each stop, in-car deck selector, doors/indicator), scoreboards/storage and reset behavior.
+   - Implement Option A travel (sealed aligned car teleport at destination, facing preserved, cooldown, join/relog reset, cross-shaft transfer via deck 50); write RCON assertions (and mineflayer bot tests if Node is available) for every stop pair and scan server logs.
+   - Regenerate the default world with the datapack, re-run `pytest`, `verify_m4.py`, and historical M3/M2/M1 gates; update docs/renders. Optionally add Option B animated ride only after the baseline is green.
+4. Then proceed to **M6 package & handoff** (full gates, final import with backup semantics, how-to-play README/gallery/checklist). Keep generated worlds out of git and never commit server jars, runtime downloads or RCON passwords.
+5. Use `tools\import_world.ps1 -Force` only when intentionally replacing an existing versioned save; it zips the old save into `backups\` first.
 
 ### Handoff sentence template
 
-> "Read `PROJECT_KICKOFF.md` in the project folder. We're continuing the Enterprise-A Minecraft project. Start at Immediate next steps; here are my answers to the open questions: [versions/approvals/...]"
+> "Read `PROJECT_KICKOFF.md` in the project folder. We're continuing the Enterprise-A Minecraft project. Start at Immediate next steps; here are my answers to the open questions: [...]"
 
 ---
 
 ## 10. Session log
 
+- **2026-12-31** — Project plan refreshed after M4.1 and the post-review tweaks (livery removal, taller nacelle interiors, inward conference chairs, 100-block terrain expansion, `Starblock 12-31.1` import): current status header, decisions log, M0–M4.1 milestone rows, detailed M5 turbolift work packages and M6 packaging/handoff exit criteria, later backlog, and M5-oriented immediate next steps updated. No code/world changes in this pass; next milestone remains M5.
 - **2026-12-30** — Project discussed; audit performed; no installs/system changes. `browse` installed (0.5.4) and connected to Chrome during the session. `PROJECT_KICKOFF.md` written to project folder.
 - **2026-12-30** — Setup: folder structure created in `D:\Projects\Blockterprise`; kickoff doc moved there; `AGENTS.md`, `README.md`, `.gitignore`, `generator/` scaffold added; git repo initialised on `main`, remote `origin` → `https://github.com/hudsonhelm/Blockterprise`, initial commit pushed. User reports Minecraft Java + Bedrock installed and signed in. No dev toolchain installed yet.
 - **2026-12-30** — M0 complete: target pinned to Minecraft Java 26.4.1 (DataVersion 5141) with Java 25; `uv` Python venv, official server jar, and headless Chunky installed under `tools/`; direct Anvil world writer implemented and tested (12/12 tests); M0 spike world loaded by the dedicated server and passed 12/12 RCON assertions; `tools/render.py` renders headless PNG previews and `renders/spike.png` was visually verified. World name chosen by user: **Starblock**. Version/format/renderer notes recorded in `docs/version-notes.md`. Next: M1 primitive silhouette.
