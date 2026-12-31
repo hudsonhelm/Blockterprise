@@ -7,52 +7,56 @@ mods.
 
 ## Status
 
-**M4.1 complete (2026-12-31) — M4 review fixes (items 1–10) plus user requests.** The
-Enterprise-A world in `build/starblock` has been regenerated and verified:
+**M5 complete (2026-12-31) — vanilla turbolift datapack (Option A).** The default
+Enterprise-A world in `build/starblock` now includes static lift cars at all 19 stops and
+the generated `datapacks/turbolift` datapack, and has been regenerated and verified:
 
 - **Ship envelope (unchanged):** 1 block = 1 m; bow +X, stern −X, centreline Z = 0, keel
   Y = 0; exactly **305 × 71 × 141** blocks (`x[-152..152]`, `y[0..70]`, `z[-70..70]`).
-  The default M4.1 world also has a flat **terrain platform** reaching 100 blocks past the
+  The default world also has a flat **terrain platform** reaching 100 blocks past the
   ship footprint in every direction (grass at Y = −20, dirt at Y −21..−23, stone at Y −24,
   `X -252..252`, `Z -170..170`), so the whole-world bbox is
   `x[-252..252], y[-24..70], z[-170..170]` = **505 × 95 × 341**; filter `y >= 0` for
   ship-only checks. See [`docs/coordinates.md`](docs/coordinates.md).
-- **World size:** **1,027,798** blocks (166,773 ship blocks + 861,025 terrain blocks), 704
-  chunks, **41 vanilla states**, no block entities, no mods, no rotated block displays.
-  Partial vanilla blocks (slabs, stairs, trapdoors, carpets, buttons) are now allowed and
-  used for interior furniture and hull smoothing.
-- **M4.1 changes:** raised forward **torpedo bay** with two tube mouths; **corridor side
-  walls and end caps** with openings at rooms/shaft stops/branch junction; **light level ≥ 8**
-  on all reachable interior cells with flush `pearlescent_froglight` ceiling lights;
-  **enlarged hull-shaped main engineering** with partial-block furniture, **circular six-pad
-  transporter**, rebuilt **bridge** (heightened/open centre ceiling, curved perimeter
-  stations, split helm/nav, enlarged viewscreen, turbolift alcove, flush lights) and
-  partial-block furniture in every room; **shuttlebay extended to the aft hatch** with static
-  doors; **livery lettering removed** at the user's request, so the saucer underside and both
-  nacelle outer flanks now blend into continuous aztec hull plating (old exclusion box resumed
-  normal underside windows and hull-smoothing slabs); shared server-log scan now
-  ignores only the known `oshi...Win32Exception 0x00000057 (87)` line; **cited references**
-  recorded (original M1 sheets not preserved — stated plainly); **nacelles refined**
-  (superellipse 2.4, blue/light-blue bussards) with before/after compares beside the cited
-  references; **hull smoothing slabs** on pylons/saucer/hull (mirror-symmetric, no gaps or
-  light leaks). User extras: **3×3 floor numbers** at all 19 stops (white-backed; wall signs
-  read from corridors, bridge floor `62`), **temporary stair flights** between all 15
-  adjacent deck pairs, **hollow lit nacelle interiors** (teleport-only, no pylon connection,
-  static lamps; ceiling raised one block to `Y 59..62` with lamps at `Y 63`), and the
-  **terrain platform** (enlarged to 100 blocks beyond the ship footprint on every side).
-- **Verification:** **92/92** unit tests pass (13 Anvil/world + 9 M1 + 15 M2 + 13 M3 +
-  38 M4/M4.1 rooms + 4 shared log-filter tests); **2,191/2,191** RCON assertions pass on the
-  headless 26.4.1 server via `tools/verify_m4.py` with no block/palette parse errors. The
-  historical gates pass on their own worlds: `tools/verify_m3.py` 1,190/1,190,
-  `tools/verify_m2.py` 72/72, `tools/verify_m1.py` 25/25.
-- **Renders reviewed:** `renders/m4-*.png` (rooms, bridge/dome/floor numbers, corridors,
-  stairs, shuttlebay, taller nacelle interior, updated exterior without livery,
-  torpedo/full-platform terrain) plus historical before/after
-  `renders/m4-compare-*.png` and `m4-hull-smoothing-*.png` (nacelle, bussard and hull
-  smoothing beside cited references; captured before the livery removal). Remaining
-  defects, defaults and
-  simplifications are recorded in
-  [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) and
+- **World size:** **1,027,980** blocks (166,955 ship blocks + 861,025 terrain blocks), 704
+  chunks, **46 vanilla states** (41 from M4.1 + 4 closed iron-door states + south-facing
+  call button), no block entities, no mods, no rotated block displays. Partial vanilla
+  blocks (slabs, stairs, trapdoors, carpets, buttons) are used for interior furniture, hull
+  smoothing and turbolift controls.
+- **M5 turbolift (Option A):** teleport into an aligned sealed static car at the selected
+  destination, preserving facing, with no animated travel through the shaft. Every stop
+  has a solid `iron_block` car floor (protected white M2 keel skin kept at trunk deck 2),
+  closed 2×2 full-state `iron_door` pair, flush `pearlescent_froglight` car light,
+  south-facing corridor **call button**, north-facing in-car **selector button** and one
+  stationary `text_display` **deck indicator** (`DECK N`, aqua). The selector opens a
+  clickable `tellraw` menu for same-shaft decks; **deck 50** is the corridor transfer
+  between the trunk (stop 13) and saucer (stop 16) shafts. Travel sets a 20-tick cooldown,
+  resets on join/relog, doors auto-close after 80 ticks (waiting while a player is within
+  2.3 blocks of the car), and the generator emits all 204 datapack files (pack format 129)
+  from the shared `interior.SHAFTS`/`turbolift.STOPS` table with no hardcoded stop
+  coordinates in `.mcfunction` files. Only 205 cells changed relative to M4.1; no protected
+  M2 block changed. Details, usage and limitations:
+  [`docs/m5-turbolift.md`](docs/m5-turbolift.md).
+- **Verification:** **102/102** unit tests pass (13 Anvil/world + 9 M1 + 15 M2 + 13 M3 +
+  38 M4/M4.1 rooms + 4 shared log-filter + 10 M5 turbolift); **2,659/2,659** M5 RCON
+  functional checks pass via `tools/verify_m5.py` (all 19 stops, every same-shaft pair,
+  both directions of all 78 cross-shaft pairs via deck 50, buttons, auto-close, cooldown,
+  join/relog resets, datapack enabled, server-log scan); **2,191/2,191** M4.1 checks pass
+  on the M5 default world via `tools/verify_m4.py`. The historical gates pass on their own
+  worlds: `tools/verify_m3.py` 1,190/1,190, `tools/verify_m2.py` 72/72,
+  `tools/verify_m1.py` 25/25.
+- **Render review:** historical `renders/m4-*.png` (rooms, bridge/dome/floor numbers,
+  corridors, stairs, shuttlebay, taller nacelle interior, updated exterior without livery,
+  torpedo/full-platform terrain) plus `m4-compare-*.png` and `m4-hull-smoothing-*.png`.
+  M5 changes are verified by exact RCON block/entity/function assertions; remaining
+  defects/defaults are recorded in [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md),
+  [`docs/m4-rooms.md`](docs/m4-rooms.md) and [`docs/m5-turbolift.md`](docs/m5-turbolift.md).
+- **Known M5 limitations:** no Node/mineflayer bot is installed, so headless tests use a
+  tagged armor stand and real button block-state changes rather than a mouse-driven client
+  session; the 15 temporary stair flights are unchanged (staying/removing them is still an
+  M5/M6 decision); stop additions/relocations are deferred to a later iteration.
+- **Earlier — M4.1 complete (2026-12-31):** M4 review fixes plus user requests; historical
+  record in [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) and
   [`docs/m4-rooms.md`](docs/m4-rooms.md).
 - **Earlier — M4 complete (2026-12-30):** rough signature rooms on the M3 deck grid;
   historical record in [`docs/m4-rooms.md`](docs/m4-rooms.md).
@@ -67,13 +71,14 @@ Enterprise-A world in `build/starblock` has been regenerated and verified:
 - **Earlier — M0 complete:** toolchain pinned to Minecraft Java **26.4.1** (DataVersion 5141),
   Java 25, official server jar, Chunky 2.5.0-SNAPSHOT.497.gfd83072; direct Anvil void-world
   writer verified.
-- **Next:** M5 — turbolift datapack logic in vanilla Java (not started; **Option A**
-  teleport-to-aligned-car selected 2026-12-31, with a data-driven stop table so stops can be
-  added/relocated later), then M6 — packaging and handoff.
+- **Next:** M6 — final packaging and handoff (final save name/import decision, README/how-to-play,
+  package, optional gallery).
 
-World name **Starblock** is locked; the M4.1 deliverable is in `build/starblock`, and the
-current build has been imported as `%APPDATA%\.minecraft\saves\Starblock 12-31.1` with
-`tools\import_world.ps1`. The script refuses to replace an existing save unless `-Force` is
+World name **Starblock** is locked; the M5 deliverable is in `build/starblock` with the
+datapack at `build/starblock/datapacks/turbolift` and its checked-in source at
+`datapacks/turbolift`. The current M5 build has **not** been copied into
+`%APPDATA%\.minecraft\saves`; the previously imported M4.1 save `Starblock 12-31.1` is
+preserved. `tools\import_world.ps1` refuses to replace an existing save unless `-Force` is
 passed, and with `-Force` it first backs the old save up into `backups\` as a `.zip`.
 
 ## Layout
@@ -95,19 +100,28 @@ Run from the repo root with the project venv (`generator\.venv\Scripts\python.ex
 ```powershell
 $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 
-# regenerate the M4.1 Enterprise-A world (rooms, terrain, fixes) into build/starblock
+# regenerate the M5 Enterprise-A world (M4.1 + turbolift cars + datapack) -> build/starblock
 & $py -m enterprise_a.starblock
 
-# historical worlds: M3 interior (verify_m3.py target), exterior-only M2, plain M1
+# refresh the checked-in canonical datapack source from the shared stop table
+& $py -m enterprise_a.datapack --out datapacks/turbolift
+
+# historical worlds: M4.1 without M5/datapack, M3 interior (verify_m3.py target),
+# exterior-only M2, plain M1
+& $py -m enterprise_a.starblock --m4
 & $py -m enterprise_a.starblock --m3
 & $py -m enterprise_a.starblock --m2
 & $py -m enterprise_a.starblock --m1
 
-# run the unit tests (92 tests)
+# run the unit tests (102 tests)
 & $py -m pytest generator/tests
 
-# headless-server validation of build/starblock (2,191 RCON block assertions,
-# server-log error scan; starts the local 26.4.1 server and stops it cleanly)
+# M5 headless-server validation of build/starblock (2,659 RCON checks: datapack load,
+# all stops, every same/cross-shaft pair, buttons/doors/cooldown/relog, server-log scan;
+# starts the local 26.4.1 server and stops it cleanly)
+& $py tools/verify_m5.py
+
+# M4.1 geometry/room gate on the M5 default world (2,191 RCON block assertions)
 & $py tools/verify_m4.py
 
 # historical M3 gate: needs an M3 world, then re-run the default build
@@ -122,7 +136,8 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py tools/verify_m1.py
 & $py -m enterprise_a.starblock
 
-# import build/starblock into %APPDATA%\.minecraft\saves\Starblock 12-31.1
+# future save import (not done for M5 yet): backs up an existing target, then
+# copies build/starblock into %APPDATA%\.minecraft\saves\Starblock 12-31.1
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\import_world.ps1
 
 # exterior review render (use the ship bbox; terrain sits below Y=0)
@@ -163,5 +178,7 @@ Set-Location tools\server
   verification record and render review notes (with remaining defects).
 - [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) — the M4 review checklist, M4.1
   implementation record, defaults used, skipped/simplified items and remaining render defects.
+- [`docs/m5-turbolift.md`](docs/m5-turbolift.md) — M5 Option A turbolift cars, stop table,
+  datapack design/controls, usage, extensibility, verification record and limitations.
 - [`docs/version-notes.md`](docs/version-notes.md) — verified 26.4.1 world/chunk format,
   anvil packing fix, server notes, Chunky camera/scene gotchas and build commands.

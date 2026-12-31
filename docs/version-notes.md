@@ -147,14 +147,32 @@ Each section (`Y`, `block_states`, `biomes`):
   from a clean scratch directory (`renders/_tmp/<name>/`) so stale octrees cannot be reused.
 - `renders/_tmp/` and `renders/scratch/` are git-ignored; only final PNG previews belong in
   `renders/`.
+- **M5 datapack (26.4.1):** `pack.mcmeta` uses `min_format`/`max_format` **129**; function tags
+  are `data/minecraft/tags/function/{load,tick}.json`. The `turbolift` datapack is generated
+  by `python -m enterprise_a.datapack` and packaged into `build/starblock/datapacks/turbolift`
+  by the default `starblock` build. `load.mcfunction` adds objectives and temporary
+  `forceload`s; `tick.mcfunction` dispatches the trigger objective, button latches and door
+  timers. A 5-tick boot delay after `load` lets force-loaded chunks load before old indicator
+  entities are killed/respawned, preventing duplicate indicators across server restarts.
+  Physical button blocks (`oak_button[powered=true/false]`) are watched in `tick_buttons` with
+  rising-edge latches; door opens clear both halves per column and kill nearby dropped door
+  items. The headless RCON gate uses a tagged armor stand plus real block-state changes because
+  no Node/mineflayer client bot is installed; the generated tellraw click command was parsed
+  on 26.4.1 and player-only paths are covered by function tests.
 
 ## Build / verify commands (from repo root)
 
 ```powershell
 $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 
-# generate the M4 Enterprise-A world with rooms -> build/starblock (default)
+# generate the M5 Enterprise-A world with rooms + static lift cars + datapack -> build/starblock (default)
 & $py -m enterprise_a.starblock
+
+# refresh the checked-in canonical datapack source (204 files) from the shared stop table
+& $py -m enterprise_a.datapack --out datapacks/turbolift
+
+# historical M4.1 world without M5/datapack (for reference/comparison)
+& $py -m enterprise_a.starblock --m4
 
 # historical M3 interior world (verify_m3.py target)
 & $py -m enterprise_a.starblock --m3
@@ -168,22 +186,27 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 # generate the M0 spike world -> build/spike
 & $py -m enterprise_a.spike
 
-# unit tests (93 tests: 13 Anvil/world + 9 M1 silhouette + 16 M2 exterior + 13 M3 interior + 38 M4/M4.1 rooms + 4 log-filter)
+# unit tests (102 tests: 13 Anvil/world + 9 M1 silhouette + 15 M2 exterior + 13 M3 interior + 38 M4/M4.1 rooms + 4 log-filter + 10 M5 turbolift)
 & $py -m pytest generator/tests
 
-# M4.1 headless-server validation: starts the server on build/starblock, 2,191 RCON
-# block assertions + server-log parse-error scan, stops it cleanly (reads the
+# M5 headless-server validation: starts the server on build/starblock, 2,659 RCON
+# checks (datapack enabled/boot, all 19 stops, every same/cross-shaft pair via deck 50,
+# buttons/auto-close/cooldown/join-relog, server-log scans), stops it cleanly (reads the
 # RCON password from the ignored tools/server/server.properties; never prints it)
+& $py tools/verify_m5.py
+
+# M4.1 geometry/room headless-server validation on the M5 default world: 2,191 RCON
+# block assertions + server-log parse-error scan
 & $py tools/verify_m4.py
 
 # historical M3 validation (1,190 assertions) needs an M3 world: regenerate with
-# `--m3` first; then re-run default generation to return to M4.1
+# `--m3` first; then re-run default generation to return to M5
 & $py -m enterprise_a.starblock --m3
 & $py tools/verify_m3.py
 & $py -m enterprise_a.starblock
 
 # M2 headless-server validation (72 assertions) needs an M2 world: regenerate with
-# `--m2` first; then re-run default generation to return to M4.1
+# `--m2` first; then re-run default generation to return to M5
 & $py -m enterprise_a.starblock --m2
 & $py tools/verify_m2.py
 & $py -m enterprise_a.starblock
@@ -191,6 +214,7 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 # M1 headless-server validation against a `--m1` world (25 assertions)
 & $py -m enterprise_a.starblock --m1
 & $py tools/verify_m1.py
+& $py -m enterprise_a.starblock
 
 # render the spike world -> renders/spike.png (640x480, 16 spp)
 & $py tools/render.py build/spike renders/spike.png --pos 36 96 46 --target 6 65 6 --spp 16
@@ -222,5 +246,5 @@ For manual server sessions, run
 from `tools/server` while iterating, then connect RCON to `127.0.0.1:25575`. With no players
 online chunks are not loaded, so a manual RCON session needs
 `forceload add -160 -80 160 80` before `execute if block ...` checks (and
-`forceload remove -160 -80 160 80` afterwards); `tools/verify_m4.py` (and the historical
-`verify_m3.py` / `verify_m2.py` / `verify_m1.py`) does this automatically.
+`forceload remove -160 -80 160 80` afterwards); `tools/verify_m5.py`, `tools/verify_m4.py`
+(and the historical `verify_m3.py` / `verify_m2.py` / `verify_m1.py`) do this automatically.

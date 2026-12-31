@@ -18,6 +18,11 @@ Starts the vanilla 26.4.1 server against ``build/starblock`` (universe
 * all 15 temporary stair flights, 3x3 floor-number glyphs at all 19 stops,
   hollow lit nacelle interiors, and the ground layer below the keel.
 
+The default world is now M5, so inherited M3 shaft-air, doorway-air and
+corridor-head probes at the intentional M5 static-car floor, iron-door, call
+button and selector button cells are updated to the expected M5 blocks.  Full
+M5 datapack and functional checks live in ``tools/verify_m5.py``.
+
 Then stops the server cleanly and scans the server log for block/palette
 parse errors (ignoring only the known benign OSHI Win32 0x57 startup
 exception).  The RCON password is read from the git-ignored
@@ -176,15 +181,64 @@ SAUCER_NUMBERS = {
 }
 
 
+BUTTON_SOUTH = "minecraft:oak_button[face=wall,facing=south,powered=false]"
+M5_DOOR_FACING = "east"
+
+
+def m5_door_state(half: str, hinge: str) -> str:
+    return (
+        f"minecraft:iron_door[facing={M5_DOOR_FACING},half={half},"
+        f"hinge={hinge},open=false,powered=false]"
+    )
+
+
+def build_m5_overrides() -> dict[tuple[int, int, int], str]:
+    """Expected M5 blocks at cells that inherited M3 probes treated as air."""
+    overrides: dict[tuple[int, int, int], str] = {}
+    # Mirrors the current shared interior.SHAFTS table.  Stop changes require
+    # updating this verifier together with the generator and verify_m3/m5.
+    for name, x0, z0, door_x, thr_x, first, last in (
+        ("trunk", 16, -1, 18, 19, 2, 50),
+        ("saucer", 81, -1, 80, 79, 42, 62),
+    ):
+        for f in range(first, last + 1, 4):
+            for x in (x0, x0 + 1):
+                for z in (z0, z0 + 1):
+                    # Trunk deck 2 floor is protected M2 keel skin (white).
+                    if not (name == "trunk" and f == 2):
+                        overrides[(x, f, z)] = IRON
+            for z in (z0, z0 + 1):
+                hinge = "left" if z == z0 else "right"
+                overrides[(door_x, f + 1, z)] = m5_door_state("lower", hinge)
+                overrides[(door_x, f + 2, z)] = m5_door_state("upper", hinge)
+            # In-car selector button on the wall opposite the doorway.
+            overrides[(x0, f + 2, z0 + 1)] = BUTTON_WALL
+            # Exterior call button beside the threshold (south-facing).
+            if name == "trunk":
+                call = (thr_x + 1, f + 2, z0)
+            elif f == last:
+                # Saucer bridge deck 62 has no side support at thr_x - 1.
+                call = (thr_x, f + 2, z0)
+            else:
+                call = (thr_x - 1, f + 2, z0)
+            overrides[call] = BUTTON_SOUTH
+    return overrides
+
+
 def build_checks() -> list[Check]:
     # Start from the M3 gate (M2 exterior, 16 deck shells, corridors, shafts),
     # replacing the deck-62 shell sample that the bridge room now occupies and
-    # the four deck/keel probes intentionally changed by M4.1.
-    checks: list[Check] = [
-        check
-        for check in build_m3_checks()
-        if not check[0].startswith("deck 62 ") and check[0] not in STALE_M3_LABELS
-    ]
+    # the four deck/keel probes intentionally changed by M4.1.  M5 cells that
+    # were intentionally changed from air are updated below.
+    m5_overrides = build_m5_overrides()
+    checks: list[Check] = []
+    for check in build_m3_checks():
+        label, x, y, z, block, negate = check
+        if label.startswith("deck 62 ") or label in STALE_M3_LABELS:
+            continue
+        if not negate and (x, y, z) in m5_overrides:
+            block = m5_overrides[(x, y, z)]
+        checks.append((label, x, y, z, block, negate))
 
     def add(label: str, x: int, y: int, z: int, block: str, negate: bool = False) -> None:
         checks.append((label, x, y, z, block, negate))
@@ -324,8 +378,8 @@ def build_checks() -> list[Check]:
         add(f"bridge alcove pillar top z={z}", 79, 65, z, W)
     add("bridge alcove header port", 79, 65, -1, Q_SLAB_T)
     add("bridge alcove header starboard", 79, 65, 0, Q_SLAB_T)
-    add("bridge shaft door air a", 80, 63, -1, AIR)
-    add("bridge shaft door air b", 80, 64, 0, AIR)
+    add("bridge shaft door iron a", 80, 63, -1, m5_door_state("lower", "left"))
+    add("bridge shaft door iron b", 80, 64, 0, m5_door_state("upper", "right"))
     add("bridge shaft lintel a", 80, 65, -1, S)
     add("bridge shaft lintel b", 80, 65, 0, S)
     for x in range(80, 84):

@@ -1,0 +1,20 @@
+execute if score @s tl_select matches 1 run function turbolift:travel/1
+execute if score @s tl_select matches 2 run function turbolift:travel/2
+execute if score @s tl_select matches 3 run function turbolift:travel/3
+execute if score @s tl_select matches 4 run function turbolift:travel/4
+execute if score @s tl_select matches 5 run function turbolift:travel/5
+execute if score @s tl_select matches 6 run function turbolift:travel/6
+execute if score @s tl_select matches 7 run function turbolift:travel/7
+execute if score @s tl_select matches 8 run function turbolift:travel/8
+execute if score @s tl_select matches 9 run function turbolift:travel/9
+execute if score @s tl_select matches 10 run function turbolift:travel/10
+execute if score @s tl_select matches 11 run function turbolift:travel/11
+execute if score @s tl_select matches 12 run function turbolift:travel/12
+execute if score @s tl_select matches 13 run function turbolift:travel/13
+execute if score @s tl_select matches 14 run function turbolift:travel/14
+execute if score @s tl_select matches 15 run function turbolift:travel/15
+execute if score @s tl_select matches 16 run function turbolift:travel/16
+execute if score @s tl_select matches 17 run function turbolift:travel/17
+execute if score @s tl_select matches 18 run function turbolift:travel/18
+execute if score @s tl_select matches 19 run function turbolift:travel/19
+scoreboard players set @s tl_select 0

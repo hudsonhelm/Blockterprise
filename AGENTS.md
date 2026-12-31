@@ -25,7 +25,7 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
 | Mods | None — target world must open in **vanilla Java** |
 | World style | Creative; flat grass/dirt/stone terrain platform at Y = -20..-24 under the ship; no natural terrain |
 | First interior pass | 4-block floor-to-floor deck grid; rough signature rooms, rest placeholder shells |
-| Turbolifts | Vanilla datapack; **Option A (teleport into aligned sealed car at destination) chosen by the user 2026-12-31**; shafts/stops carved by generator, logic is M5; user plans to add/relocate stops later, so keep stop/shaft definitions table-driven |
+| Turbolifts | Vanilla datapack; **Option A (teleport into aligned sealed car at destination) chosen by the user 2026-12-31** and implemented in M5; user plans to add/relocate stops later, so keep stop/shaft definitions table-driven |
 | Repository | `hudsonhelm/Blockterprise` on GitHub, branch `main` |
 
 ## Conventions
@@ -62,26 +62,35 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   grass/dirt/stone terrain platform at Y = -20..-24, expanded post-review to 100 blocks past
   the ship footprint in every direction (`X -252..252`, `Z -170..170`, `TERRAIN_MARGIN = 100`).
   The `NCC-1701-A` livery lettering was removed at the user's request so the saucer underside
-  and both nacelle flanks blend into continuous hull plating. Current default world: 1,027,798
+  and both nacelle flanks blend into continuous hull plating. M4.1 historical stats: 1,027,798
   blocks (166,773 ship + 861,025 terrain), 704 chunks, 41 vanilla states; exact ship envelope
   remains **305 x 71 x 141** (filter `y >= 0`). Details and
   remaining defects: [`docs/m4-rooms.md`](docs/m4-rooms.md) and
   [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md).
-- **Turbolift mechanic (decided with user 2026-12-31; final for M5):** **Option A** —
-  selecting a deck teleports the player into an aligned sealed car at the destination,
-  preserving facing, with call buttons, doors and a deck indicator. It is intentionally a
-  teleport illusion, not physical travel through the shaft. The user intends to **add stops
-  in new locations and relocate some existing stops in a later iteration**, so M5 must define
-  shafts/stops in one table and generate shaft carving, doorways, floor glyphs, call buttons
-  and datapack coordinates from it (no hardcoded stop coordinates in `.mcfunction` files).
-  Stop changes are deferred until after the M5 baseline is proven; moving them requires
-  updating the generator plus `verify_m3.py`/`verify_m4.py` probes and importing a new save.
+- **Turbolift mechanic (implemented in M5 2026-12-31; Option A):** selecting a deck
+  teleports the player into an aligned sealed car at the destination, preserving facing, with
+  call buttons, doors and a deck indicator. It is intentionally a teleport illusion, not
+  physical travel through the shaft. M5 adds static iron car floors (except protected
+  white M2 keel skin at trunk deck 2), closed 2x2 full-state `iron_door` pairs, flush
+  `pearlescent_froglight` car lights, south-facing exterior call buttons, north-facing
+  in-car selector buttons, and `text_display` deck indicators at all 19 stops. Datapack
+  flow/geometry lives in `generator/src/enterprise_a/datapack.py` and
+  `generator/src/enterprise_a/turbolift.py`; all 204 `.mcfunction`/tag files are generated
+  from the shared `interior.SHAFTS` / `turbolift.STOPS` table (no hand-written stop
+  coordinates). The canonical generated copy is checked in at `datapacks/turbolift/` and
+  packaged into `build/starblock/datapacks/turbolift` by the default `starblock` build.
+  Call buttons open the stop's doors; the selector opens a clickable same-shaft `tellraw`
+  menu; deck 50 is the corridor transfer between trunk stop 13 and saucer stop 16; travel
+  has a 20-tick cooldown and 80-tick auto-close doors; join/relog resets scores. The user
+  intends to **add stops in new locations and relocate some existing stops in a later
+  iteration**; moving them requires updating the shared table plus `verify_m3.py`/
+  `verify_m4.py`/`verify_m5.py` probes and generator tests, then importing a new save.
 - **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md),
   [`docs/m3-interior.md`](docs/m3-interior.md) and [`docs/m4-rooms.md`](docs/m4-rooms.md):
   M2 exterior, M3 corridor/shaft palette, plus M4/M4.1 plain and partial states (concrete,
-  iron/gold, bookshelf, carpet, slabs, stairs, trapdoors, buttons) - 41 states in the
-  current default world (16 in the `--m2` historical world, 17 in `--m3`, 3 in `--m1`), no
-  block entities, vanilla only.
+  iron/gold, bookshelf, carpet, slabs, stairs, trapdoors, buttons) and M5 iron doors/call
+  button states - 46 states in the current default world (16 in `--m2`, 17 in `--m3`, 3 in
+  `--m1`), no block entities, vanilla only.
 - Do not invent reference dimensions as canon; treat kickoff figures as working numbers and
   verify against sources when geometry is finalised.
 
@@ -116,31 +125,38 @@ Blockterprise/
 - Every meaningful build step is verified (render/screenshot or RCON assertion); never claim
   success without checking.
 
-## Toolchain and commands (M4.1, verified 2026-12-31)
+## Toolchain and commands (M5, verified 2026-12-31)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 92 tests).
-- Ship generator: `& $py -m enterprise_a.starblock` writes the M4.1 world (rooms, M4.1
-  interiors, terrain) into git-ignored `build\starblock` (overwrites); `--m3` writes the M3
-  interior world without rooms; `--m2` writes the exterior-only M2 world; `--m1` writes the
-  plain M1 silhouette.
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 102 tests).
+- Ship generator: `& $py -m enterprise_a.starblock` writes the M5 default world (M4.1 rooms
+  + static turbolift cars + packaged `turbolift` datapack) into git-ignored `build\starblock`
+  (overwrites); `--m4` writes M4.1 without M5/datapack; `--m3` writes the M3 interior world
+  without rooms; `--m2` writes the exterior-only M2 world; `--m1` writes the plain M1
+  silhouette. `& $py -m enterprise_a.datapack --out datapacks/turbolift` refreshes the
+  checked-in canonical datapack source (204 files) from the shared table.
   Geometry/profiles live in `generator\src\enterprise_a\ship.py`; the exterior shell pass
   lives in `generator\src\enterprise_a\exterior.py`; the M3 interior pass (deck footprints,
   corridors, shafts and stop markers) lives in
   `generator\src\enterprise_a\interior.py` (exposes `build_interior_context()` for M4); the
-  M4 rooms pass lives in `generator\src\enterprise_a\rooms.py`.
+  M4 rooms pass lives in `generator\src\enterprise_a\rooms.py`; the M5 turbolift geometry/
+  stop table lives in `generator\src\enterprise_a\turbolift.py`; the datapack generator lives
+  in `generator\src\enterprise_a\datapack.py`.
 - Java 25 portable JDK: `tools\java\bin\java.exe`.
 - Official 26.4.1 server jar: `tools\server\server.jar`; config in git-ignored
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
-- Server validation: `& $py tools\verify_m4.py` starts the server on `build\starblock`, runs
-  2,191 read-only RCON block assertions (M2 exterior probes + preserved M3 decks, corridors,
-  shafts and stops + M4/M4.1 rooms, stairs, floor numbers, nacelle interiors, bridge, terrain
-  probes and branch corridor), scans the server log for block/palette parse errors, then
-  stops the server cleanly (temporary `forceload` of the ship chunks). The shared log scan in
-  `tools/verify_m3.py` ignores only the known `oshi...Win32Exception ... 0x00000057 (87)`
+- Server validation: `& $py tools\verify_m5.py` starts the server on the M5 default
+  `build\starblock` and runs 2,659 RCON checks (datapack enabled/booted, all 19 static cars/
+  buttons/doors/indicators, every same-shaft pair, all cross-shaft pairs via deck 50,
+  cooldown/join/relog, physical button latches, auto-close, cleanup) plus block/palette and
+  datapack/function/command log scans, then stops the server cleanly. `& $py tools\verify_m4.py`
+  still runs 2,191 RCON geometry/room assertions against the M5 default world (inherited M3
+  air probes at intentional M5 cells are updated to the exact M5 blocks). The shared log scan
+  in `tools\verify_m3.py` ignores only the known `oshi...Win32Exception ... 0x00000057 (87)`
   line. `tools\verify_m3.py` is the historical M3 gate (1,190 assertions) and requires an
-  M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate default M4.1).
+  M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate the default M5
+  world).
   `tools\verify_m2.py` is the historical M2 gate (72 assertions) and requires an M2 world
   (`--m2`); `tools\verify_m1.py` is the historical M1 gate (25 assertions) and targets the
   `--m1` silhouette world. With no players online, manual RCON `execute if block` checks need
@@ -158,7 +174,37 @@ Blockterprise/
 
 ## Current status
 
-- **2026-12-31 — M4.1 complete: review fixes (items 1-10) + user requests; post-review
+- **2026-12-31 — M5 complete: vanilla turbolift datapack (Option A).** Default
+  `build\starblock` now contains the M5 static cars and packaged `datapacks/turbolift`
+  datapack: **1,027,980 blocks** (166,955 ship + 861,025 terrain), 704 chunks, 4 regions,
+  **46 vanilla states** (5 new M5 states over M4.1's 41), **204 datapack files** (pack
+  format 129), ship envelope unchanged **305 x 71 x 141**, whole-world bbox unchanged
+  `x[-252..252], y[-24..70], z[-170..170]`, protected M2 set **59,249** with 0 protected
+  cells altered (205 changed cells vs M4.1, all intentional M5 interior changes). Every
+  stop has a solid iron car floor (protected white M2 keel skin kept at trunk deck 2),
+  closed 2x2 full-state `iron_door` pair, flush `pearlescent_froglight` car light,
+  south-facing exterior call button, north-facing in-car selector button and one stationary
+  `text_display` indicator (`DECK N`, aqua). All 204 datapack files are generated from the
+  shared `interior.SHAFTS`/`turbolift.STOPS` table (table-driven; no hardcoded stop
+  coordinates in `.mcfunction`); canonical source is checked in at `datapacks\turbolift\`.
+  Travel is Option A teleport-to-aligned-car preserving facing; the selector shows a
+  clickable same-shaft `tellraw` menu; deck 50 is the corridor transfer between trunk stop
+  13 and saucer stop 16; cooldown 20 ticks, door auto-close 80 ticks (waits while a player
+  is within 2.3 blocks), join/relog resets; boot waits 5 ticks after load's forceloads
+  before respawning indicators so restarts do not duplicate them. Verified: **102/102**
+  unit tests (10 new M5 tests), **2,659/2,659** `verify_m5.py` RCON checks (all 19 stops,
+  every same-shaft pair, both directions of every cross-shaft pair via deck 50, buttons,
+  auto-close, cooldown, join/relog, datapack enabled, log scan), **2,191/2,191**
+  `verify_m4.py` on the M5 default world, **1,190/1,190** `verify_m3.py` (M3 world),
+  **72/72** `verify_m2.py` (M2 world), **25/25** `verify_m1.py` (M1 world), all with no
+  block/palette/datapack/function/command log errors. Known limits: no Node/mineflayer
+  client bot is installed, so automated tests use a tagged armor stand and real button
+  block-state changes; temporary stair flights remain (stay/remove decision open);
+  stop additions/relocations deferred; M5 build not yet imported into
+  `%APPDATA%\.minecraft\saves` (M4.1 save `Starblock 12-31.1` preserved). Design/
+  verification record: [`docs/m5-turbolift.md`](docs/m5-turbolift.md). Next milestone:
+  **M6 packaging and handoff**.
+- **Earlier 2026-12-31 — M4.1 complete: review fixes (items 1-10) + user requests; post-review
   livery removal, taller nacelle ceiling, inward-facing conference chairs and expanded
   terrain.** Default `build\starblock`: 1,027,798 blocks (166,773 ship blocks in the unchanged
   **305 x 71 x 141** envelope + 861,025 terrain blocks on the `Y = -20` grass platform,

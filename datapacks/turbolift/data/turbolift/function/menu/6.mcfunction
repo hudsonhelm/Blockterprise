@@ -1,0 +1,14 @@
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"Turbolift - Trunk shaft (Deck 22)",color:"gold",bold:true}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"Select a destination:",color:"gray"}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 2 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 1"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 6 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 2"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 10 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 3"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 14 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 4"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 18 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 5"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 26 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 7"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 30 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 8"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 34 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 9"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 38 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 10"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 42 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 11"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 46 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 12"}}
+execute if entity @s[type=minecraft:player] run tellraw @s {text:"[ Deck 50 ]",color:"aqua",underlined:true,click_event:{action:"run_command",command:"/trigger tl_select set 13"}}
