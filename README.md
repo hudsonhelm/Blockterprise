@@ -7,61 +7,52 @@ mods.
 
 ## Status
 
-**M5 follow-up complete (2026-12-31) — sequential deck names, door fix, 20,000 × 20,000
-land.** The default Enterprise-A world in `build/starblock` includes static lift cars at all
-19 stops and the generated `datapacks/turbolift` datapack, updated and verified:
+**M7 Home Region complete and verified (2026-12-31).** The default world in
+`build/starblock` now contains the M5 Enterprise-A ship/apron **and** a vanilla
+**5,000 × 5,000** Home Region around it:
 
-- **Ship envelope (unchanged):** 1 block = 1 m; bow +X, stern −X, centreline Z = 0, keel
-  Y = 0; exactly **305 × 71 × 141** blocks (`x[-152..152]`, `y[0..70]`, `z[-70..70]`).
-  The default world has a flat grass/dirt/stone terrain platform (grass at Y = −20, dirt
-  at Y −21..−23, stone at Y −24) inside a **20,000 × 20,000** world border centred on the
-  ship (`x/z −10000..+10000`). The near-ship terrain is prebuilt as a chunk-aligned patch
-  `X -256..255`, `Z -176..175` (901,120 blocks); the vanilla flat generator fills the rest
-  on demand with the same layers. The prebuilt world bbox is
-  `x[-256..255], y[-24..70], z[-176..175]` = **512 × 95 × 352**; filter `y >= 0` for
-  ship-only checks. See [`docs/coordinates.md`](docs/coordinates.md).
-- **World size:** **1,068,075** prebuilt blocks (166,955 ship blocks + 901,120 terrain
-  blocks), 704 chunks, **46 vanilla states** (41 from M4.1 + 4 closed iron-door states +
-  south-facing call button), no block entities, no mods, no rotated block displays. Partial
-  vanilla blocks (slabs, stairs, trapdoors, carpets, buttons) are used for interior
-  furniture, hull smoothing and turbolift controls.
-- **M5 turbolift (Option A):** teleport into an aligned sealed static car at the selected
-  destination, preserving facing, with no animated travel through the shaft. Decks are
-  numbered **Deck 1** at the bottom (floor Y=2) through **Deck 15** (floor Y=58), with the
-  top deck (floor Y=62) labelled **Bridge**; physical floor 50 is **Deck 13**. Every stop
-  has a solid `iron_block` car floor (protected white M2 keel skin kept at trunk deck 1),
-  a 2×2 full-state `iron_door` pair, flush `pearlescent_froglight` car light, south-facing
-  corridor **call button**, north-facing in-car **selector button** and one stationary
-  `text_display` **deck indicator** (`DECK 1`..`DECK 15` or `BRIDGE`, aqua). Opening moves
-  the real doors to `open=true`; closing restores `open=false`, so the destination door is
-  never destroyed. Floor glyphs show `1`..`15` and `BR`. The selector opens a clickable
-  `tellraw` menu for same-shaft decks; **Deck 13 (floor 50)** is the corridor transfer
-  between the trunk (stop 13) and saucer (stop 16) shafts. Travel sets a 20-tick cooldown,
-  resets on join/relog, doors auto-close after 80 ticks (waiting while a player is within
-  2.3 blocks of the car), and the generator emits all 204 datapack files (pack format 129)
-  from the shared `interior.SHAFTS`/`turbolift.STOPS` table with no hardcoded stop
-  coordinates in `.mcfunction` files. Only 205 cells changed relative to M4.1; no protected
-  M2 block changed. Details, usage and limitations:
-  [`docs/m5-turbolift.md`](docs/m5-turbolift.md).
-- **Verification:** **104/104** unit tests pass (14 Anvil/world + 9 M1 + 15 M2 + 13 M3 +
-  38 M4/M4.1 rooms + 4 shared log-filter + 11 M5 turbolift); **2,659/2,659** M5 RCON
-  functional checks pass via `tools/verify_m5.py` (all 19 stops, every same-shaft pair,
-  both directions of all 78 cross-shaft pairs via Deck 13, open-state doors, buttons,
-  auto-close, cooldown, join/relog resets, datapack enabled, server-log scan);
-  **2,236/2,236** M4.1/terrain checks pass on the M5 default world via
-  `tools/verify_m4.py` (including world border 20,000 and generated far-terrain probes).
-  The historical gates pass on their own worlds: `tools/verify_m3.py` 1,190/1,190,
-  `tools/verify_m2.py` 72/72, `tools/verify_m1.py` 25/25.
-- **Render review:** historical `renders/m4-*.png` (rooms, bridge/dome/floor numbers,
-  corridors, stairs, shuttlebay, taller nacelle interior, updated exterior without livery,
-  torpedo/full-platform terrain) plus `m4-compare-*.png` and `m4-hull-smoothing-*.png`.
-  M5 changes are verified by exact RCON block/entity/function assertions; remaining
-  defects/defaults are recorded in [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md),
-  [`docs/m4-rooms.md`](docs/m4-rooms.md) and [`docs/m5-turbolift.md`](docs/m5-turbolift.md).
-- **Known M5 limitations:** no Node/mineflayer bot is installed, so headless tests use a
+- **Home Region:** design bounds `X/Z -2500..2499`, written as 314 × 314 = **98,596 full
+  chunks** in 100 region files, with a 12-block flat rim at the chunk edge; prebuilt bbox
+  `x/z[-2512..2511], y[-24..70]`. Temperate mixed forest (100,342 trees: oak, birch,
+  spruce, dark oak, plus a cherry grove at `(-80,650)`), a river between two lakes
+  (195,997 water columns, surface `Y=-20`, max depth 3), rolling hills (surface `Y -23..-12`)
+  fading to the flat meadow/rim, and the existing 20,000 × 20,000 border/flat generator
+  beyond. The protected M5 apron `X[-256..255], Z[-176..175]` is unchanged; fresh-build M5
+  chunks are byte-identical to `--no-m7` (704/704).
+- **Living settlements:** riverside village at `(-300,575)` (12 houses, 18 beds, bell,
+  crop field, 2 chicken yards/coops, 18 villagers, 26 cats, 58 chickens), plus mirrored
+  farmsteads Westmere `(-500,-60)` and Eastfold `(500,40)` (4 buildings each, 5 beds,
+  crop field, sheep/cow/pig/chicken pens, 5 villagers, 14 cats, 34 chickens and livestock
+  each), connected by lit trails and an oak bridge at `X=-300, Z 420..460`. Totals:
+  20 buildings, 10 pens, 29,644 overlay blocks, 40 block entities, **238 persistent passive
+  entities** — **54 cats** (14 perched `NoAI`), **126 chickens**, 28 villagers, 12 sheep,
+  10 cows, 8 pigs. No hostiles; world stays creative/peaceful with mob-spawning rules off.
+  Beds are block states only (26.4.1 has no `minecraft:bed` block-entity type).
+  Details: [`docs/m7-home-region.md`](docs/m7-home-region.md).
+- **Ship/core (M5 follow-up, unchanged):** ship envelope exactly **305 × 71 × 141** blocks
+  (`x[-152..152]`, `y[0..70]`, `z[-70..70]`); M5 apron has **1,068,075** blocks (166,955
+  ship + 901,120 terrain), 704 chunks, 46 vanilla states, 204 datapack files, static lift
+  cars at all 19 stops and the `datapacks/turbolift` datapack (Deck 1..15 + Bridge,
+  Option A teleport-to-car, 20-tick cooldown, 80-tick auto-close, real `iron_door[open=true]`
+  state changes). Details: [`docs/m5-turbolift.md`](docs/m5-turbolift.md) and
+  [`docs/coordinates.md`](docs/coordinates.md).
+- **Verification:** **114/114** unit tests pass (104 prior + 10 new M7 tests);
+  **285/285** `tools/verify_m7.py` RCON checks pass (settlement blocks/block entities,
+  entity totals/perched cats/persistence, no hostiles, bridge/river/lake depth, hills,
+  trails, rim/seams, tree types, server-log scan); **2,236/2,236** `tools/verify_m4.py`
+  and **2,659/2,659** `tools/verify_m5.py` pass on the M7 default world; all logs clean;
+  historical gates `verify_m3.py` 1,190/1,190, `verify_m2.py` 72/72, `verify_m1.py` 25/25
+  pass on their own worlds.
+- **Render review:** M7 renders `renders/m7-village-iso.png`, `m7-village-top.png`,
+  `m7-westmere-iso.png`, `m7-eastfold-iso.png`, `m7-bridge-river.png`,
+  `m7-cherry-forest.png`, `m7-ship-meadow.png`; historical `renders/m4-*.png` and
+  `m4-compare-*` / `m4-hull-smoothing-*` remain. Remaining M4/M5/M7 notes:
+  [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md), [`docs/m4-rooms.md`](docs/m4-rooms.md),
+  [`docs/m5-turbolift.md`](docs/m5-turbolift.md), [`docs/m7-home-region.md`](docs/m7-home-region.md).
+- **Known limitations:** no Node/mineflayer bot is installed, so headless tests use a
   tagged armor stand and real button block-state changes rather than a mouse-driven client
-  session; the 15 temporary stair flights are unchanged (staying/removing them is still an
-  M5/M6 decision); stop additions/relocations are deferred to a later iteration.
+  session; the 15 temporary stair flights remain; turbolift stop additions/relocations are
+  deferred to a later iteration; M7 is not imported into saves yet.
 - **Earlier — M4.1 complete (2026-12-31):** M4 review fixes plus user requests; historical
   record in [`docs/m4-review-fixes.md`](docs/m4-review-fixes.md) and
   [`docs/m4-rooms.md`](docs/m4-rooms.md).
@@ -79,11 +70,12 @@ land.** The default Enterprise-A world in `build/starblock` includes static lift
   Java 25, official server jar, Chunky 2.5.0-SNAPSHOT.497.gfd83072; direct Anvil void-world
   writer verified.
 - **Next:** M6 — final packaging and handoff (final save name/import decision, README/how-to-play,
-  package, optional gallery).
+  package, optional gallery) remains pending; M7 Home Region is already implemented and
+  verified on top of M5. Planned later iteration: add/relocate turbolift stops.
 
 World name **Starblock** is locked; the current deliverable is in `build/starblock` with
 the datapack at `build/starblock/datapacks/turbolift` and its checked-in source at
-`datapacks/turbolift`. The current follow-up build has **not** been copied into
+`datapacks/turbolift`. The current M7 build has **not** been copied into
 `%APPDATA%\.minecraft\saves`; existing saves (including `Starblock 12-31.1` and
 `Starblock 12-31.2`) are preserved. `tools\import_world.ps1` refuses to replace an existing
 save unless `-Force` is passed, and with `-Force` it first backs the old save up into
@@ -108,8 +100,12 @@ Run from the repo root with the project venv (`generator\.venv\Scripts\python.ex
 ```powershell
 $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 
-# regenerate the M5 Enterprise-A world (M4.1 + turbolift cars + datapack) -> build/starblock
+# regenerate the default M7 world (M5 ship/apron + rooms + turbolift cars + datapack
+# + M7 Home Region landscape/settlements) -> build/starblock
 & $py -m enterprise_a.starblock
+
+# M5-only world without the M7 landscape overlay (for comparison/historical runs)
+& $py -m enterprise_a.starblock --no-m7
 
 # refresh the checked-in canonical datapack source from the shared stop table
 & $py -m enterprise_a.datapack --out datapacks/turbolift
@@ -121,15 +117,19 @@ $py = "D:\Projects\Blockterprise\generator\.venv\Scripts\python.exe"
 & $py -m enterprise_a.starblock --m2
 & $py -m enterprise_a.starblock --m1
 
-# run the unit tests (104 tests)
+# run the unit tests (114 tests)
 & $py -m pytest generator/tests
+
+# M7 Home Region headless-server validation of build/starblock (285 checks: settlements,
+# entities/cats/chickens, no hostiles, river/lake/bridge, hills/trails/rims, trees, logs)
+& $py tools/verify_m7.py
 
 # M5 headless-server validation of build/starblock (2,659 RCON checks: datapack load,
 # all stops, every same/cross-shaft pair, buttons/open-state doors/cooldown/relog,
 # starts the local 26.4.1 server and stops it cleanly)
 & $py tools/verify_m5.py
 
-# M4.1 geometry/room gate on the M5 default world (2,236 RCON block assertions,
+# M4.1 geometry/room gate on the default world (2,236 RCON block assertions,
 # including the 20,000 x 20,000 world border and generated far-terrain probes)
 & $py tools/verify_m4.py
 
@@ -155,6 +155,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\import_world.ps1 -Name
 
 # M4.1 bridge review render (more cameras in docs/m4-rooms.md)
 & $py tools/render.py build/starblock renders/m4-bridge.png --pos 84.0 64.6 -3.5 --target 88.5 64.2 0.5 --fov 85 --width 800 --height 500 --spp 128
+
+# M7 Home Region review render (use --memory and --chunk-area on the large world;
+# more M7 scenes in docs/m7-home-region.md)
+& $py tools/render.py build/starblock renders/m7-ship-meadow.png --view iso --bbox "-380,-25,-230,380,75,290" --spp 16 --width 1400 --height 900 --chunk-area -448 -320 448 384 --memory 8G --threads 10
 
 # M0 spike world (still supported)
 & $py -m enterprise_a.spike
@@ -190,5 +194,8 @@ Set-Location tools\server
   implementation record, defaults used, skipped/simplified items and remaining render defects.
 - [`docs/m5-turbolift.md`](docs/m5-turbolift.md) — M5 Option A turbolift cars, stop table,
   datapack design/controls, usage, extensibility, verification record and limitations.
+- [`docs/m7-home-region.md`](docs/m7-home-region.md) — M7 Home Region bounds, terrain/tree
+  generation, water/bridge, village/farmstead anchors, entities/block entities, safety,
+  verification record and limitations.
 - [`docs/version-notes.md`](docs/version-notes.md) — verified 26.4.1 world/chunk format,
   anvil packing fix, server notes, Chunky camera/scene gotchas and build commands.

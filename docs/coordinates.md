@@ -108,3 +108,28 @@ and [`m2-exterior.md`](m2-exterior.md) for the M2 exterior shell built on top of
   world.) M3
   corridors now also have side walls and end caps in `interior.py` (`corridor_wall_cells`).
   Full design and per-deck footprint/corridor tables: [`m3-interior.md`](m3-interior.md).
+
+## M7 Home Region (2026-12-31)
+
+The default world now extends the prebuilt terrain into a vanilla **5,000 × 5,000**
+Home Region around the unchanged ship and M5 apron:
+
+- **Design area:** `X/Z -2500..2499` inclusive (5,000 columns per axis).
+- **Full chunks written:** `cx/cz -157..156` (314 × 314 = 98,596 chunks: 97,892
+  landscape chunks + the 704 protected M5 chunks; 100 region files `r.-5..4.-5..4.mca`).
+- **Outer rim:** the 12-block band between the design bounds and chunk edge
+  (`-2512..-2501`, `2500..2511`) stays exact flat base terrain (no water/trees),
+  matching the vanilla flat generator. The seam probes `(256,0)`, `(-257,0)`,
+  `(0,176)`, `(0,-177)` are flat base grass at `Y = -20`.
+- **Prebuilt world bbox:** `x[-2512..2511]`, `y[-24..70]`, `z[-2512..2511]` =
+  **5024 × 95 × 5024**; filter `y >= 0` for the unchanged **305 × 71 × 141** ship
+  envelope. The protected M5 apron remains `X -256..255`, `Z -176..175` and the
+  fresh-build M5 chunks are byte-identical to `--no-m7`.
+- **Terrain/water:** surface range `Y -23..-12`; land grass/dirt/stone, hills capped
+  at `+8.5` above base; river/lake water surface `Y = -20`, sand bed down to
+  `Y = -23`, max depth 3; 12-block rim flat.
+- **Anchors:** village centre `(-300, 575)` pad `(-385, -215, 500, 655)`; Westmere
+  centre `(-500, -60)` pad `(-548, -452, -100, -20)`; Eastfold centre `(500, 40)` pad
+  `(452, 548, 0, 80)`; bridge deck `X -301..-299, Z 420..460` with railings at
+  `X = -302`/`-298`; cherry grove centre `(-80, 650)` radii `(135, 105)`.
+- Design/verification record: [`m7-home-region.md`](m7-home-region.md).

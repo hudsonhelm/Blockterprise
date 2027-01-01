@@ -23,8 +23,9 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
 | World name | **Starblock** (`%APPDATA%\.minecraft\saves\Starblock` when delivered) |
 | Minecraft version | Java Edition **26.4.1** (DataVersion 5141), requires Java 25 |
 | Mods | None — target world must open in **vanilla Java** |
-| World style | Creative; flat grass/dirt/stone terrain platform at Y = -20..-24 under the ship; no natural terrain |
+| World style | Creative; M7 Home Region **5,000 × 5,000** around the ship (temperate mixed forest, river/lakes, village + two farmsteads, cherry grove, hills) fading to the prebuilt flat apron / vanilla flat terrain at Y = -20..-24; outer land stays flat-on-demand plains inside the 20,000 × 20,000 border |
 | First interior pass | 4-block floor-to-floor deck grid; rough signature rooms, rest placeholder shells |
+| Home Region (M7) | **Implemented and verified 2026-12-31.** Design bounds `X/Z -2500..2499`, 98,596 prebuilt chunks in 100 region files, protected M5 apron unchanged; passive persistent entities only (54 cats, 126 chickens, 28 villagers, livestock), no hostiles |
 | Turbolifts | Vanilla datapack; **Option A (teleport into aligned sealed car at destination) chosen by the user 2026-12-31** and implemented in M5; user plans to add/relocate stops later, so keep stop/shaft definitions table-driven |
 | Repository | `hudsonhelm/Blockterprise` on GitHub, branch `main` |
 
@@ -93,12 +94,28 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   intends to **add stops in new locations and relocate some existing stops in a later
   iteration**; moving them requires updating the shared table plus `verify_m3.py`/
   `verify_m4.py`/`verify_m5.py` probes and generator tests, then importing a new save.
+- **M7 Home Region (implemented 2026-12-31):** default `starblock` writes the M5 ship
+  world and then overlays the M7 landscape outside the protected 704-chunk apron
+  (fresh-build M5 chunks verified byte-identical to `--no-m7`). `m7_layout.py` holds the
+  shared bounds/pads/trails/river/lake/bridge/cherry-grove anchors; `landscape.py`
+  builds the deterministic numpy height/water fields, river/lakes (max depth 3),
+  100,342 mixed trees and 98,596 chunks; `settlements.py` builds the riverside village
+  at `(-300,575)`, mirrored farmsteads Westmere `(-500,-60)` and Eastfold `(500,40)`,
+  trails/bridge, 20 buildings, 10 fenced pens, 40 block entities and 238 persistent
+  passive entities (54 cats with 14 perched `NoAI`, 126 chickens, 28 villagers,
+  12 sheep, 10 cows, 8 pigs; no hostiles). 26.4.1 has no `minecraft:bed` block-entity
+  type, so the 28 beds are block-state-only. Design/verification record:
+  [`docs/m7-home-region.md`](docs/m7-home-region.md).
 - **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md),
-  [`docs/m3-interior.md`](docs/m3-interior.md) and [`docs/m4-rooms.md`](docs/m4-rooms.md):
-  M2 exterior, M3 corridor/shaft palette, plus M4/M4.1 plain and partial states (concrete,
-  iron/gold, bookshelf, carpet, slabs, stairs, trapdoors, buttons) and M5 iron doors/call
-  button states - 46 states in the current default world (16 in `--m2`, 17 in `--m3`, 3 in
-  `--m1`), no block entities, vanilla only.
+  [`docs/m3-interior.md`](docs/m3-interior.md), [`docs/m4-rooms.md`](docs/m4-rooms.md)
+  and [`docs/m7-home-region.md`](docs/m7-home-region.md): M2 exterior, M3 corridor/shaft
+  palette, M4/M4.1 plain and partial states (concrete, iron/gold, bookshelf, carpet,
+  slabs, stairs, trapdoors, buttons), M5 iron doors/call button states, and M7 vanilla
+  landscape/settlement states (logs/leaves, water/sand/gravel, dirt paths, crops,
+  fences, beds, bells, chests/workstations). The ship interior keeps its 46 states;
+  M7 adds vanilla landscape and settlement states outside the ship. Vanilla only, no
+  mods or resource packs; block entities exist only in the M7 landscape (40) and the M5
+  `text_display` deck indicators are stationary entities, not block entities.
 - Do not invent reference dimensions as canon; treat kickoff figures as working numbers and
   verify against sources when geometry is finalised.
 
@@ -135,43 +152,50 @@ Blockterprise/
 - **No milestone is complete until GitHub is up to date:** commit all milestone work and push
   to `origin/main`, then confirm `git status -sb` shows no ahead/behind divergence.
 
-## Toolchain and commands (M5, verified 2026-12-31)
+## Toolchain and commands (M7, verified 2026-12-31)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 104 tests).
-- Ship generator: `& $py -m enterprise_a.starblock` writes the M5 default world (M4.1 rooms
-  + static turbolift cars + packaged `turbolift` datapack) into git-ignored `build\starblock`
-  (overwrites); `--m4` writes M4.1 without M5/datapack; `--m3` writes the M3 interior world
-  without rooms; `--m2` writes the exterior-only M2 world; `--m1` writes the plain M1
-  silhouette. `& $py -m enterprise_a.datapack --out datapacks/turbolift` refreshes the
-  checked-in canonical datapack source (204 files) from the shared table.
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 114 tests).
+- Ship/world generator: `& $py -m enterprise_a.starblock` writes the default M7 world
+  (M5 ship/apron + M4.1 rooms + static turbolift cars + packaged `turbolift` datapack +
+  M7 Home Region) into git-ignored `build\starblock` (overwrites); `--no-m7` writes the
+  M5-only world without the landscape overlay; `--m4` writes M4.1 without M5/datapack;
+  `--m3` writes the M3 interior world without rooms; `--m2` writes the exterior-only M2
+  world; `--m1` writes the plain M1 silhouette.
+  `& $py -m enterprise_a.datapack --out datapacks/turbolift` refreshes the checked-in
+  canonical datapack source (204 files) from the shared table.
   Geometry/profiles live in `generator\src\enterprise_a\ship.py`; the exterior shell pass
   lives in `generator\src\enterprise_a\exterior.py`; the M3 interior pass (deck footprints,
   corridors, shafts and stop markers) lives in
   `generator\src\enterprise_a\interior.py` (exposes `build_interior_context()` for M4); the
   M4 rooms pass lives in `generator\src\enterprise_a\rooms.py`; the M5 turbolift geometry/
   stop table lives in `generator\src\enterprise_a\turbolift.py`; the datapack generator lives
-  in `generator\src\enterprise_a\datapack.py`.
+  in `generator\src\enterprise_a\datapack.py`; the M7 shared layout lives in
+  `generator\src\enterprise_a\m7_layout.py`; the M7 terrain/tree/chunk overlay lives in
+  `generator\src\enterprise_a\landscape.py`; the M7 settlement/entity/block-entity overlay
+  lives in `generator\src\enterprise_a\settlements.py`.
 - Java 25 portable JDK: `tools\java\bin\java.exe`.
 - Official 26.4.1 server jar: `tools\server\server.jar`; config in git-ignored
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
-- Server validation: `& $py tools\verify_m5.py` starts the server on the M5 default
-  `build\starblock` and runs 2,659 RCON checks (datapack enabled/booted, all 19 static cars/
+- Server validation: `& $py tools\verify_m5.py` starts the server on `build\starblock`
+  (default M7 world) and runs 2,659 RCON checks (datapack enabled/booted, all 19 static cars/
   buttons/doors/indicators, every same-shaft pair, all cross-shaft pairs via floor 50 / Deck 13,
   cooldown/join/relog, physical button latches, auto-close, cleanup) plus block/palette and
   datapack/function/command log scans, then stops the server cleanly. `& $py tools\verify_m4.py`
-  runs 2,236 RCON geometry/room/terrain assertions against the M5 default world (inherited M3
+  runs 2,236 RCON geometry/room/terrain assertions against the default world (inherited M3
   air probes at intentional M5 cells are updated to exact M5 blocks; added border/far-terrain
-  probes confirm the 20,000 x 20,000 flat-generated land). The shared log scan
+  probes confirm the 20,000 x 20,000 flat-generated land). `& $py tools\verify_m7.py` runs
+  285 M7 checks on the default world (settlement blocks/block entities, entity totals and
+  per-pad counts, perched `NoAI` cats, persistence, no hostiles, bridge/river/lake depth,
+  hills/trails/rims/seams, each tree type, log scans). The shared log scan
   in `tools\verify_m3.py` ignores only the known `oshi...Win32Exception ... 0x00000057 (87)`
   line. `tools\verify_m3.py` is the historical M3 gate (1,190 assertions) and requires an
-  M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate the default M5
-  world).
+  M3 world (`& $py -m enterprise_a.starblock --m3` first, then regenerate the default world).
   `tools\verify_m2.py` is the historical M2 gate (72 assertions) and requires an M2 world
   (`--m2`); `tools\verify_m1.py` is the historical M1 gate (25 assertions) and targets the
   `--m1` silhouette world. With no players online, manual RCON `execute if block` checks need
-  `forceload add -160 -80 160 80` first.
+  `forceload add -160 -80 160 80` first. Server log scans remain clean.
 - Renderer: `tools\render.py` wraps headless Chunky (`tools\chunky\`) and writes review PNGs
   to `renders/`; scratch goes to ignored `renders\_tmp\`. It sets `yClipMin`/`yClipMax` to
   cover the world — do not reuse hand-made scenes with those at 0 (renders come out blank).
@@ -179,13 +203,40 @@ Blockterprise/
   `--bbox -152,0,-70,152,71,70` and optional `--roll <degrees>` (the camera helper fits
   screen/projected extents and adds depth radius so near geometry is not clipped). Interior
   views use explicit `--pos X Y Z --target X Y Z --fov`; eye height is ~1.6 blocks above the
-  floor slab top (e.g. `Y = 52.6` on floor 50 / Deck 13).
+  floor slab top (e.g. `Y = 52.6` on floor 50 / Deck 13). Since M7 the helper launches
+  `se.llbit.chunky.main.Chunky` directly with the chosen `--memory` heap and accepts
+  `--chunk-area X0 Z0 X1 Z1`; for large M7 scenes use `--memory 4G`/`6G`/`8G` and a chunk
+  area around the camera/scene (without it all 98,596 chunks load). M7 review renders live in
+  `renders/m7-*.png`; details in [`docs/m7-home-region.md`](docs/m7-home-region.md).
 - Format, camera-convention and gotcha details: [`docs/version-notes.md`](docs/version-notes.md).
 - Never commit RCON passwords, world saves, server jars or `tools/` runtime downloads.
 
 ## Current status
 
-- **2026-12-31 — M5 follow-up complete: sequential deck labels, destination-door fix,
+- **2026-12-31 — M7 Home Region complete and verified.** The default `build\starblock`
+  world now contains the M5 ship/apron plus the **5,000 × 5,000** M7 Home Region
+  (`X/Z -2500..2499`; 314 × 314 = 98,596 full chunks, 100 region files; 12-block flat rim;
+  prebuilt bbox `x/z[-2512..2511], y[-24..70]`; ship envelope 305 × 71 × 141 unchanged;
+  M5 apron `X[-256..255], Z[-176..175]` with 1,068,075 blocks / 704 chunks / 46 states
+  unchanged and byte-identical to `--no-m7` on a fresh build). M7 adds mixed oak/birch/
+  spruce/dark-oak forest + cherry grove (100,342 trees), river between two lakes
+  (195,997 water columns, max depth 3, water surface Y=-20), rolling hills (surface
+  Y -23..-12) fading to flat rim/meadow, main village `(-300,575)`, mirrored farmsteads
+  Westmere `(-500,-60)` and Eastfold `(500,40)`, lit trails, bridge, 20 buildings,
+  10 fenced pens, 29,644 overlay blocks, 40 block entities (no `minecraft:bed` BEs —
+  unsupported in 26.4.1; 28 beds are block states) and 238 persistent passive entities
+  (54 cats — 14 perched `NoAI`, 126 chickens, 28 villagers, 12 sheep, 10 cows, 8 pigs;
+  no hostiles). Verified on the final world: **114/114** unit tests (10 new M7 tests in
+  `generator/tests/test_m7.py`), `tools/verify_m7.py` **285/285**, `tools/verify_m4.py`
+  **2,236/2,236**, `tools/verify_m5.py` **2,659/2,659**, all logs clean; fresh-build M5
+  chunk byte-identity 704/704; seven M7 review renders inspected
+  (`renders/m7-village-iso.png`, `m7-village-top.png`, `m7-westmere-iso.png`,
+  `m7-eastfold-iso.png`, `m7-bridge-river.png`, `m7-cherry-forest.png`,
+  `m7-ship-meadow.png`). Details: [`docs/m7-home-region.md`](docs/m7-home-region.md).
+  M7 build not yet imported into `%APPDATA%\.minecraft\saves`; existing saves preserved.
+  Next milestone remains **M6 final packaging and handoff** (plus the planned later
+  turbolift stop additions/relocations).
+- **Earlier 2026-12-31 — M5 follow-up complete: sequential deck labels, destination-door fix,
   20,000 x 20,000 land.** Default `build\starblock` now has **1,068,075 blocks** (166,955
   ship + 901,120 chunk-aligned prebuilt terrain), 704 chunks, **46 vanilla states**, 204
   datapack files, ship envelope **305 x 71 x 141**, prebuilt world bbox

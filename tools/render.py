@@ -163,13 +163,25 @@ BASE_SCENE: dict = {
 }
 
 
-def discover_chunks(world_dir: Path) -> list[list[int]]:
-    """Return occupied [chunk_x, chunk_z] pairs from overworld region headers."""
+def discover_chunks(
+    world_dir: Path,
+    chunk_area: tuple[int, int, int, int] | None = None,
+) -> list[list[int]]:
+    """Return occupied [chunk_x, chunk_z] pairs from overworld region headers.
+
+    ``chunk_area`` (block coordinates ``x0, z0, x1, z1``) limits the list to
+    chunks intersecting that rectangle, which keeps renders of large worlds
+    (such as the M7 Home Region) from loading every chunk into memory.
+    """
     region_dir = world_dir / "dimensions" / "minecraft" / "overworld" / "region"
     if not region_dir.is_dir():
         raise FileNotFoundError(f"no overworld region folder: {region_dir}")
 
     chunks: list[list[int]] = []
+    if chunk_area is not None:
+        ax0, az0, ax1, az1 = chunk_area
+        cmin_x, cmax_x = ax0 >> 4, ax1 >> 4
+        cmin_z, cmax_z = az0 >> 4, az1 >> 4
     for region_path in sorted(region_dir.glob("r.*.*.mca")):
         match = re.fullmatch(r"r\.(-?\d+)\.(-?\d+)\.mca", region_path.name)
         if not match:
@@ -184,8 +196,28 @@ def discover_chunks(world_dir: Path) -> list[list[int]]:
             if location == 0:
                 continue
             local_x, local_z = index % 32, index // 32
-            chunks.append([rx * 32 + local_x, rz * 32 + local_z])
+            cx, cz = rx * 32 + local_x, rz * 32 + local_z
+            if chunk_area is not None and not (
+                cmin_x <= cx <= cmax_x and cmin_z <= cz <= cmax_z
+            ):
+                continue
+            chunks.append([cx, cz])
     return sorted(chunks, key=lambda c: (c[1], c[0]))
+
+
+def chunky_classpath() -> str:
+    """Build the runtime classpath used by the bundled Chunky launcher."""
+    lib_dir = CHUNKY_DIR / "lib"
+    cores = sorted(lib_dir.glob("chunky-core-*.jar"))
+    if not cores:
+        raise FileNotFoundError(f"chunky-core jar not found in {lib_dir}")
+    # Pick the newest core (e.g. 2.5.0 snapshot over 2.4.6), plus its libraries.
+    core = cores[-1]
+    jars = [core] + [
+        jar for jar in sorted(lib_dir.glob("*.jar"))
+        if jar != core and not jar.name.startswith("chunky-core-")
+    ]
+    return os.pathsep.join(str(jar) for jar in jars)
 
 
 def look_at(pos: tuple[float, float, float], target: tuple[float, float, float]) -> tuple[float, float]:
@@ -401,6 +433,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--name", help="scene name (default: output file stem)")
     parser.add_argument("--threads", type=int, default=min(os.cpu_count() or 4, 12))
     parser.add_argument("--memory", default="4G", help="JVM max heap (default: 4G)")
+    parser.add_argument(
+        "--chunk-area",
+        nargs=4,
+        type=int,
+        metavar=("X0", "Z0", "X1", "Z1"),
+        help="only load chunks intersecting this block-coordinate rectangle",
+    )
     parser.add_argument("--y-min", type=int, default=-64, help="vertical clip minimum (default: -64)")
     parser.add_argument("--y-max", type=int, default=320, help="vertical clip maximum (default: 320)")
     parser.add_argument("--allow-blank", action="store_true", help="treat a uniform image as success")
@@ -441,7 +480,11 @@ def main(argv: list[str] | None = None) -> int:
         shutil.rmtree(scratch)
     scratch.mkdir(parents=True)
 
-    chunks = discover_chunks(world_dir)
+    chunk_area = None
+    if args.chunk_area:
+        x0, z0, x1, z1 = args.chunk_area
+        chunk_area = (min(x0, x1), min(z0, z1), max(x0, x1), max(z0, z1))
+    chunks = discover_chunks(world_dir, chunk_area)
     if not chunks:
         parser.error(f"no populated chunks found in {world_dir}")
 
@@ -463,12 +506,16 @@ def main(argv: list[str] | None = None) -> int:
     scene_path.write_text(json.dumps(scene, indent=2), encoding="utf-8")
 
     log_path = scratch / "render.log"
+    # Invoke the renderer main class directly so --memory actually controls
+    # the render JVM (the launcher otherwise forces its own saved 1G default).
     command = [
         str(java_exe),
-        f"-Dchunky.home={CHUNKY_DIR}",
         f"-Xmx{args.memory}",
-        "-jar",
-        str(CHUNKY_JAR),
+        f"-Dchunky.home={CHUNKY_DIR}",
+        "-Dprism.order=sw",
+        "-classpath",
+        chunky_classpath(),
+        "se.llbit.chunky.main.Chunky",
         "-render",
         str(scene_path),
         "-target",

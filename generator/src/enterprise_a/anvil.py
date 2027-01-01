@@ -208,11 +208,14 @@ def build_chunk_nbt(
     blocks: Mapping[tuple[int, int, int], str],
     *,
     is_light_on: bool = False,
+    block_entities: Iterable[t.Compound] | None = None,
+    entities: Iterable[t.Compound] | None = None,
 ) -> nbtlib.File:
     """Build one full chunk from world-relative-to-chunk block coordinates.
 
     ``blocks`` maps chunk-local ``(x, y, z)`` with x,z in 0..15 and y in
-    MIN_Y..MAX_Y to block state strings.
+    MIN_Y..MAX_Y to block state strings.  Optional ``block_entities`` and
+    ``entities`` are already-built NBT compounds stored in this chunk.
     """
     by_section: dict[int, dict[tuple[int, int, int], str]] = {}
     for (x, y, z), state in blocks.items():
@@ -243,10 +246,14 @@ def build_chunk_nbt(
             "InhabitedTime": t.Long(0),
             "isLightOn": t.Byte(1 if is_light_on else 0),
             "sections": t.List[t.Compound](sections),
-            "block_entities": t.List[t.Compound]([]),
+            "block_entities": t.List[t.Compound](
+                list(block_entities) if block_entities is not None else []
+            ),
             "block_ticks": t.List[t.Compound]([]),
             "fluid_ticks": t.List[t.Compound]([]),
-            "entities": t.List[t.Compound]([]),
+            "entities": t.List[t.Compound](
+                list(entities) if entities is not None else []
+            ),
             "structures": t.Compound(
                 {"References": t.Compound({}), "starts": t.Compound({})}
             ),
@@ -264,6 +271,51 @@ def encode_chunk(nbt_file: nbtlib.File) -> bytes:
     buf = io.BytesIO()
     nbt_file.write(buf)
     return buf.getvalue()
+
+
+def read_region_file(path: str) -> dict[tuple[int, int], bytes]:
+    """Read an existing ``.mca`` file into raw uncompressed chunk bytes.
+
+    ``path`` is returned empty when missing/truncated.  Coordinates are
+    region-local ``(lx, lz)`` in 0..31.  Used to merge M7 chunks with the
+    existing M5 region files without re-generating or altering M5 chunks.
+    """
+    import gzip
+
+    if not os.path.exists(path):
+        return {}
+    with open(path, "rb") as fh:
+        data = fh.read()
+    if len(data) < 8192:
+        return {}
+    header = data[:4096]
+    out: dict[tuple[int, int], bytes] = {}
+    for idx in range(1024):
+        entry = struct.unpack_from(">I", header, idx * 4)[0]
+        if entry == 0:
+            continue
+        offset = entry >> 8
+        sectors = entry & 0xFF
+        if offset == 0 or sectors == 0:
+            continue
+        start = offset * 4096
+        if start + 5 > len(data):
+            continue
+        length = struct.unpack_from(">I", data, start)[0]
+        if length < 1:
+            continue
+        comp = data[start + 4]
+        payload = data[start + 5 : start + 4 + length]
+        if comp == 2:
+            raw = zlib.decompress(payload)
+        elif comp == 1:
+            raw = gzip.decompress(payload)
+        elif comp == 3:
+            raw = payload
+        else:
+            continue
+        out[(idx & 31, idx >> 5)] = raw
+    return out
 
 
 def write_region_file(path: str, chunks: Mapping[tuple[int, int], bytes]) -> None:
