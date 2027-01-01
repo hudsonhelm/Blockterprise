@@ -9,6 +9,7 @@ docs/version-notes.md.
 
 from __future__ import annotations
 
+import io
 import math
 import os
 import struct
@@ -159,6 +160,36 @@ def compute_heightmaps(blocks: Mapping[tuple[int, int, int], str]) -> t.Compound
     )
 
 
+def make_block_states(entries: Mapping[tuple[int, int, int], str]) -> t.Compound:
+    """Encode section-local (x, y, z) -> state entries as ``block_states``."""
+    entries = {key: state for key, state in entries.items() if state != AIR}
+    if not entries:
+        return t.Compound({"palette": t.List[t.String]([t.String(AIR)])})
+    states = sorted(set(entries.values()) | {AIR})
+    # Keep air as index 0, sort the rest for deterministic output.
+    palette_states = [AIR] + [s for s in states if s != AIR]
+    index_of = {s: i for i, s in enumerate(palette_states)}
+    parsed = [split_state(s) for s in palette_states]
+    use_compounds = any(props for _, props in parsed)
+    if use_compounds:
+        palette_tag: t.List = t.List[t.Compound](
+            [palette_entry(s, True) for s in palette_states]
+        )
+    else:
+        palette_tag = t.List[t.String]([t.String(s) for s in palette_states])
+    block_states = t.Compound({"palette": palette_tag})
+    if len(palette_states) > 1:
+        # Block-state palettes use at least 4 bits per entry in Anvil.
+        bits = max(4, (len(palette_states) - 1).bit_length())
+        indexed = [0] * 4096
+        for (lx, ly, lz), state in entries.items():
+            idx = index_of[state]
+            if idx:
+                indexed[(ly << 8) | (lz << 4) | lx] = idx
+        block_states["data"] = t.LongArray(pack_bits(indexed, bits))
+    return block_states
+
+
 def build_section(section_y: int, entries: Mapping[tuple[int, int, int], str]) -> t.Compound:
     """Build one section compound.
 
@@ -166,40 +197,124 @@ def build_section(section_y: int, entries: Mapping[tuple[int, int, int], str]) -
     section-local coordinates 0..15 onto block state strings.  Missing entries
     are air.
     """
-    if not entries:
-        block_states = t.Compound({"palette": t.List[t.String]([t.String(AIR)])})
-    else:
-        states = sorted(set(entries.values()) | {AIR})
-        # Keep air as index 0, sort the rest for deterministic output.
-        palette_states = [AIR] + [s for s in states if s != AIR]
-        index_of = {s: i for i, s in enumerate(palette_states)}
-        parsed = [split_state(s) for s in palette_states]
-        use_compounds = any(props for _, props in parsed)
-        palette_tag: t.List
-        if use_compounds:
-            palette_tag = t.List[t.Compound](
-                [palette_entry(s, True) for s in palette_states]
-            )
-        else:
-            palette_tag = t.List[t.String]([t.String(s) for s in palette_states])
-        block_states = t.Compound({"palette": palette_tag})
-        if len(palette_states) > 1:
-            # Block-state palettes use at least 4 bits per entry in Anvil.
-            bits = max(4, (len(palette_states) - 1).bit_length())
-            indexed = [0] * 4096
-            for (lx, ly, lz), state in entries.items():
-                idx = index_of[state]
-                if idx:
-                    indexed[(ly << 8) | (lz << 4) | lx] = idx
-            longs = pack_bits(indexed, bits)
-            block_states["data"] = t.LongArray(longs)
     return t.Compound(
         {
             "Y": t.Byte(section_y),
-            "block_states": block_states,
+            "block_states": make_block_states(entries),
             "biomes": t.Compound({"palette": t.List[t.String]([t.String(BIOME)])}),
         }
     )
+
+
+def _non_air_state(state: str) -> bool:
+    return state not in (AIR, "minecraft:cave_air", "minecraft:void_air")
+
+
+def _decode_palette_entry(entry) -> str:
+    if isinstance(entry, t.String):
+        return str(entry)
+    if isinstance(entry, str):
+        return entry
+    # 26.4.1 compound palettes use {"": name} for simple states and
+    # {"id": name, "properties": {...}} for states with properties.
+    if "" in entry:
+        return str(entry[""])
+    name = str(entry["id"])
+    if "properties" not in entry:
+        return name
+    props = entry["properties"]
+    if not props:
+        return name
+    body = ",".join(f"{key}={props[key]}" for key in sorted(props.keys()))
+    return f"{name}[{body}]"
+
+
+def decode_section_blocks(section) -> dict[tuple[int, int, int], str]:
+    """Decode one section's non-air blocks into local (x, y, z) entries."""
+    block_states = section["block_states"]
+    palette = [_decode_palette_entry(entry) for entry in block_states["palette"]]
+    if len(palette) == 1:
+        state = palette[0]
+        if not _non_air_state(state):
+            return {}
+        return {
+            (lx, ly, lz): state
+            for lx in range(16)
+            for ly in range(16)
+            for lz in range(16)
+        }
+    bits = max(4, (len(palette) - 1).bit_length())
+    if "data" not in block_states:
+        raise ValueError("multi-entry block palette without packed data")
+    indices = unpack_bits(block_states["data"], bits, 4096)
+    out: dict[tuple[int, int, int], str] = {}
+    for idx, value in enumerate(indices):
+        state = palette[int(value)]
+        if not _non_air_state(state):
+            continue
+        lx = idx & 15
+        lz = (idx >> 4) & 15
+        ly = (idx >> 8) & 15
+        out[(lx, ly, lz)] = state
+    return out
+
+
+def decode_chunk_blocks(nbt_file: nbtlib.File) -> dict[tuple[int, int, int], str]:
+    """Decode all non-air blocks of a chunk into chunk-local (x, y, z)."""
+    out: dict[tuple[int, int, int], str] = {}
+    for section in nbt_file["sections"]:
+        section_y = int(section["Y"])
+        base_y = section_y * 16
+        for (lx, ly, lz), state in decode_section_blocks(section).items():
+            out[(lx, base_y + ly, lz)] = state
+    return out
+
+
+def update_chunk_blocks(
+    raw: bytes,
+    updates: Mapping[tuple[int, int, int], str],
+    *,
+    block_entities: Iterable[t.Compound] | None = None,
+    entities: Iterable[t.Compound] | None = None,
+) -> bytes:
+    """Apply chunk-local block updates to an existing uncompressed chunk.
+
+    Only sections touched by ``updates`` are re-encoded.  Heightmaps are
+    recomputed from the complete resulting chunk.  Existing entities and block
+    entities are kept; optional new tags are appended.
+    """
+    file = nbtlib.File.parse(io.BytesIO(raw), byteorder="big")
+    by_section: dict[int, dict[tuple[int, int, int], str]] = {}
+    for (lx, y, lz), state in updates.items():
+        section_y = y >> 4
+        local_y = y & 15
+        by_section.setdefault(section_y, {})[(lx, local_y, lz)] = state
+
+    sections_by_y = {int(section["Y"]): section for section in file["sections"]}
+    for section_y, section_updates in by_section.items():
+        if section_y not in sections_by_y:
+            raise ValueError(f"chunk has no section Y={section_y}")
+        section = sections_by_y[section_y]
+        blocks = decode_section_blocks(section)
+        for key, state in section_updates.items():
+            if state in (AIR, "minecraft:cave_air", "minecraft:void_air"):
+                blocks.pop(key, None)
+            else:
+                blocks[key] = state
+        section["block_states"] = make_block_states(blocks)
+
+    if block_entities:
+        existing = list(file["block_entities"]) if "block_entities" in file else []
+        existing.extend(block_entities)
+        file["block_entities"] = t.List[t.Compound](existing)
+    if entities:
+        existing_ents = list(file["entities"]) if "entities" in file else []
+        existing_ents.extend(entities)
+        file["entities"] = t.List[t.Compound](existing_ents)
+
+    decoded = decode_chunk_blocks(file)
+    file["Heightmaps"] = compute_heightmaps(decoded)
+    return encode_chunk(file)
 
 
 def build_chunk_nbt(

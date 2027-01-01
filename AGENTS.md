@@ -26,6 +26,7 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
 | World style | Creative; M7 Home Region **5,000 × 5,000** around the ship (temperate mixed forest, river/lakes, village + two farmsteads, cherry grove, hills) fading to the prebuilt flat apron / vanilla flat terrain at Y = -20..-24; outer land stays flat-on-demand plains inside the 20,000 × 20,000 border |
 | First interior pass | 4-block floor-to-floor deck grid; rough signature rooms, rest placeholder shells |
 | Home Region (M7) | **Implemented and verified 2026-12-31.** Design bounds `X/Z -2500..2499`, 98,596 prebuilt chunks in 100 region files, protected M5 apron unchanged; passive persistent entities only (54 cats, 126 chickens, 28 villagers, livestock), no hostiles |
+| Visitor Center | **Implemented and verified 2027-01-01.** Ground-level complex under the saucer (`X 60..104, Z -24..24`, floor `Y=-20`), lit paths from Village/Westmere/Eastfold, rooms/plaza/terrace, and a button-driven transporter room beaming to the ship's Deck 13 centre pad `(50.5, 51.0, 7.5)` via the `visitor_center` datapack; default build only (not `--no-m7`) |
 | Turbolifts | Vanilla datapack; **Option A (teleport into aligned sealed car at destination) chosen by the user 2026-12-31** and implemented in M5; user plans to add/relocate stops later, so keep stop/shaft definitions table-driven |
 | Repository | `hudsonhelm/Blockterprise` on GitHub, branch `main` |
 
@@ -106,16 +107,47 @@ questions live in [`PROJECT_KICKOFF.md`](PROJECT_KICKOFF.md). Do not duplicate t
   12 sheep, 10 cows, 8 pigs; no hostiles). 26.4.1 has no `minecraft:bed` block-entity
   type, so the 28 beds are block-state-only. Design/verification record:
   [`docs/m7-home-region.md`](docs/m7-home-region.md).
+- **Visitor Center (implemented 2027-01-01):** default `starblock` writes the visitor center
+  after the M7 overlay and packages its 15-file `visitor_center` datapack; `--no-m7` and
+  historical worlds exclude it. `visitor_center.py` holds the shared layout/paths/rooms/
+  transporter anchors and builds a deterministic overlay of 10,660 non-air blocks in 86
+  chunks, strictly in the apron and below the keel (`y < 0`). Building `X 60..104,
+  Z -24..24` (floor `Y=-20`, roof `Y=-14`, parapet `Y=-13`, entrance `Z=24`, `X 80..84`),
+  plaza `X 64..100, Z 26..45` center `(82,36)`, terrace `X 76..88, Z -30..-25`.
+  Paths connect the M7 trail endpoints at the apron boundary:
+  Westmere `(-256,-60)->(-200,-48)->(-130,-28)->(-60,-8)->(0,16)->(40,34)->(64,36)`,
+  Eastfold `(255,40)->(200,36)->(150,38)->(100,36)`,
+  Village `(-240,175)->(-190,130)->(-120,104)->(-40,90)->(20,72)->(60,58)->(82,46)`.
+  Rooms: lobby/info desk + home-region map mosaic, Enterprise scale-model exhibit hall,
+  briefing theater, galley cafe, gift shop, observation terrace, and circular six-pad
+  transporter room `X 86..103, Z -23..-6` center `(94,-14)` mirroring the ship pads/
+  emitters. Physical button `oak_button[face=wall,facing=north,powered=false]` at
+  `(94,-18,-6)` on wall `Z=-5`; the datapack (`visitor_datapack.py`, canonical source
+  `datapacks/visitor_center/`) uses a rising-edge latch (`vc_latch`), 40-tick cooldown
+  (`vc_cd`), 5-tick boot, join/relog reset, forceload `48 -32 111 47`, 11 `text_display`
+  labels tagged `vc_label` (distinct from turbolift `tl_indicator`; keep total at 19) and a
+  `vc_probe` armor-stand test tag; pressing beams to `(50.5, 51.0, 7.5)` (Deck 13 floor
+  `Y=50`) preserving facing. `apply_visitor_center()` patches only the 86 affected chunks
+  with new `anvil.update_chunk_blocks()` helpers, preserving ship blocks `y >= 0`,
+  existing entities/block entities and untouched chunk raw bytes while recomputing
+  heightmaps. All rooms are 5 clear blocks high (`Y -19..-15`), lit with ceiling froglights,
+  `sea_lantern` wall sconces/lit lintels/floor inlays and exhibit-plinth rim lights.
+  Design/verification record: [`docs/visitor-center.md`](docs/visitor-center.md).
 - **Palette / style notes:** firmed up in [`docs/m2-exterior.md`](docs/m2-exterior.md),
-  [`docs/m3-interior.md`](docs/m3-interior.md), [`docs/m4-rooms.md`](docs/m4-rooms.md)
-  and [`docs/m7-home-region.md`](docs/m7-home-region.md): M2 exterior, M3 corridor/shaft
+  [`docs/m3-interior.md`](docs/m3-interior.md), [`docs/m4-rooms.md`](docs/m4-rooms.md),
+  [`docs/m7-home-region.md`](docs/m7-home-region.md) and
+  [`docs/visitor-center.md`](docs/visitor-center.md): M2 exterior, M3 corridor/shaft
   palette, M4/M4.1 plain and partial states (concrete, iron/gold, bookshelf, carpet,
-  slabs, stairs, trapdoors, buttons), M5 iron doors/call button states, and M7 vanilla
+  slabs, stairs, trapdoors, buttons), M5 iron doors/call button states, M7 vanilla
   landscape/settlement states (logs/leaves, water/sand/gravel, dirt paths, crops,
-  fences, beds, bells, chests/workstations). The ship interior keeps its 46 states;
-  M7 adds vanilla landscape and settlement states outside the ship. Vanilla only, no
-  mods or resource packs; block entities exist only in the M7 landscape (40) and the M5
-  `text_display` deck indicators are stationary entities, not block entities.
+  fences, beds, bells, chests/workstations), and visitor-center concrete/glass/
+  sea-lantern/froglight/planks/stair/bookshelf/chest/barrel/lectern/oak-button states.
+  The ship interior keeps its 46 states; M7 adds vanilla landscape and settlement states
+  outside the ship; the visitor center adds its own states below the ship (`y < 0`).
+  Vanilla only, no mods or resource packs; block entities exist in the M7 landscape (40)
+  and the visitor center (5: lectern, 2 chests, 2 barrels); the M5 `text_display` deck
+  indicators and visitor-center `text_display` labels are stationary entities, not block
+  entities.
 - Do not invent reference dimensions as canon; treat kickoff figures as working numbers and
   verify against sources when geometry is finalised.
 
@@ -127,7 +159,7 @@ Blockterprise/
 ├─ AGENTS.md            ← this file
 ├─ README.md            ← short current status + how to build/run
 ├─ generator/           ← Python package (pyproject.toml, src/enterprise_a/...)
-├─ datapacks/           ← turbolift datapack source (packaged into world)
+├─ datapacks/           ← turbolift + visitor_center datapack sources (packaged into world)
 ├─ tools/               ← RCON test scripts, render scripts, server start scripts, server runtime
 ├─ build/               ← generated world / schematics (reproducible, git-ignored except .gitkeep)
 ├─ renders/             ← PNG previews for review
@@ -152,18 +184,22 @@ Blockterprise/
 - **No milestone is complete until GitHub is up to date:** commit all milestone work and push
   to `origin/main`, then confirm `git status -sb` shows no ahead/behind divergence.
 
-## Toolchain and commands (M7, verified 2026-12-31)
+## Toolchain and commands (M7 + visitor center, verified 2027-01-01)
 
 - Python venv: `generator\.venv\Scripts\python.exe` (`uv`-managed; numpy, nbtlib, Pillow,
-  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 114 tests).
-- Ship/world generator: `& $py -m enterprise_a.starblock` writes the default M7 world
+  mcrcon, pytest). Tests: `& $py -m pytest generator/tests` (currently 122 tests).
+- Ship/world generator: `& $py -m enterprise_a.starblock` writes the default world
   (M5 ship/apron + M4.1 rooms + static turbolift cars + packaged `turbolift` datapack +
-  M7 Home Region) into git-ignored `build\starblock` (overwrites); `--no-m7` writes the
-  M5-only world without the landscape overlay; `--m4` writes M4.1 without M5/datapack;
+  M7 Home Region + visitor center + packaged `visitor_center` datapack) into git-ignored
+  `build\starblock` (overwrites); `--no-m7` writes the M5-only world without the landscape
+  overlay, visitor center or visitor datapack; `--m4` writes M4.1 without M5/datapack;
   `--m3` writes the M3 interior world without rooms; `--m2` writes the exterior-only M2
   world; `--m1` writes the plain M1 silhouette.
   `& $py -m enterprise_a.datapack --out datapacks/turbolift` refreshes the checked-in
-  canonical datapack source (204 files) from the shared table.
+  canonical turbolift datapack source (204 files) from the shared table.
+  `& $py -m enterprise_a.visitor_datapack --out datapacks/visitor_center` refreshes the
+  checked-in canonical visitor-center datapack source (15 files) from the shared layout
+  constants.
   Geometry/profiles live in `generator\src\enterprise_a\ship.py`; the exterior shell pass
   lives in `generator\src\enterprise_a\exterior.py`; the M3 interior pass (deck footprints,
   corridors, shafts and stop markers) lives in
@@ -173,13 +209,22 @@ Blockterprise/
   in `generator\src\enterprise_a\datapack.py`; the M7 shared layout lives in
   `generator\src\enterprise_a\m7_layout.py`; the M7 terrain/tree/chunk overlay lives in
   `generator\src\enterprise_a\landscape.py`; the M7 settlement/entity/block-entity overlay
-  lives in `generator\src\enterprise_a\settlements.py`.
+  lives in `generator\src\enterprise_a\settlements.py`; the visitor-center layout/overlay/
+  chunk patcher lives in `generator\src\enterprise_a\visitor_center.py`; its datapack
+  generator lives in `generator\src\enterprise_a\visitor_datapack.py`; chunk edit helpers
+  (`decode_chunk_blocks`, `update_chunk_blocks`, heightmap recompute) live in
+  `generator\src\enterprise_a\anvil.py`.
 - Java 25 portable JDK: `tools\java\bin\java.exe`.
 - Official 26.4.1 server jar: `tools\server\server.jar`; config in git-ignored
   `tools\server\server.properties` (127.0.0.1, offline, RCON on 25575, creative, peaceful).
   Run from `tools\server` with `--universe D:\Projects\Blockterprise\build --world <name> nogui`.
-- Server validation: `& $py tools\verify_m5.py` starts the server on `build\starblock`
-  (default M7 world) and runs 2,659 RCON checks (datapack enabled/booted, all 19 static cars/
+- Server validation: `& $py tools\verify_visitor_center.py` starts the server on
+  `build\starblock` and runs 166 RCON checks (packaged visitor datapack enabled/booted,
+  11 labels, overlay/room/path/plaza/terrace/transporter/block-entity anchors, ship pad
+  destination, physical button + armor-stand teleport/facing/cooldown/latch/release/
+  second-press, join/relog resets, all three apron path entries, no dropped items, clean
+  log scan). `& $py tools\verify_m5.py` starts the server on `build\starblock`
+  (default world) and runs 2,659 RCON checks (datapack enabled/booted, all 19 static cars/
   buttons/doors/indicators, every same-shaft pair, all cross-shaft pairs via floor 50 / Deck 13,
   cooldown/join/relog, physical button latches, auto-close, cleanup) plus block/palette and
   datapack/function/command log scans, then stops the server cleanly. `& $py tools\verify_m4.py`
@@ -207,13 +252,42 @@ Blockterprise/
   `se.llbit.chunky.main.Chunky` directly with the chosen `--memory` heap and accepts
   `--chunk-area X0 Z0 X1 Z1`; for large M7 scenes use `--memory 4G`/`6G`/`8G` and a chunk
   area around the camera/scene (without it all 98,596 chunks load). M7 review renders live in
-  `renders/m7-*.png`; details in [`docs/m7-home-region.md`](docs/m7-home-region.md).
+  `renders/m7-*.png` (details in [`docs/m7-home-region.md`](docs/m7-home-region.md));
+  visitor-center review renders live in `renders/visitor-center-*.png` (exterior, lobby,
+  exhibit, model, theater, transporter, cafe, gift shop, terrace; details in
+  [`docs/visitor-center.md`](docs/visitor-center.md)). Visitor interior cameras use
+  `--chunk-area 48 -32 112 48 --memory 4G --threads 10`; eye height on the `Y=-20` floor
+  is `Y=-17.4`.
 - Format, camera-convention and gotcha details: [`docs/version-notes.md`](docs/version-notes.md).
 - Never commit RCON passwords, world saves, server jars or `tools/` runtime downloads.
 
 ## Current status
 
-- **2026-12-31 — M7 Home Region complete and verified.** The default `build\starblock`
+- **2027-01-01 — Visitor Center complete and verified.** The default `build\starblock`
+  world now contains the ground-level visitor center under the saucer on top of the M5 ship
+  and M7 Home Region: 10,660 non-air overlay blocks in 86 chunks, all `y < 0` and inside
+  the apron; building `X 60..104, Z -24..24` (floor `Y=-20`, roof `Y=-14`, parapet
+  `Y=-13`), entrance at `Z=24` (`X 80..84`, 3 clear), plaza `X 64..100, Z 26..45`, terrace
+  `X 76..88, Z -30..-25`, lobby/info + map mosaic, Enterprise model exhibit, briefing
+  theater, galley cafe, gift shop, circular six-pad transporter room
+  (`X 86..103, Z -23..-6`, center `(94,-14)`), 5 block entities (lectern, 2 chests,
+  2 barrels), 3 lit `dirt_path` routes joining Westmere/Eastfold/Village trail endpoints
+  to the plaza, and the 15-file `visitor_center` datapack (canonical source
+  `datapacks\visitor_center\`) with 11 `vc_label` text displays, 40-tick cooldown,
+  rising-edge button latch, 5-tick boot, join/relog reset, forceload `48 -32 111 47`, and
+  the physical wall button `(94,-18,-6)` beaming players to the ship's Deck 13 centre pad
+  `(50.5, 51.0, 7.5)` while preserving facing. Only the 86 affected M5/M7 chunks are
+  patched via `anvil.update_chunk_blocks()`; `y >= 0` ship blocks, existing entities/BEs
+  and untouched chunk raw bytes are preserved, heightmaps recomputed. Verified on the final
+  world: **122/122** unit tests (8 new `generator/tests/test_visitor_center.py`),
+  `tools/verify_visitor_center.py` **166/166**, `tools/verify_m7.py` **285/285**,
+  `tools/verify_m5.py` **2,659/2,659**, `tools/verify_m4.py` **2,236/2,236**, all logs
+  clean; 9 visitor-center review renders inspected (`renders/visitor-center-*.png`).
+  Details: [`docs/visitor-center.md`](docs/visitor-center.md). Current build not yet
+  imported into `%APPDATA%\.minecraft\saves`; existing saves preserved. Next milestone
+  remains **M6 final packaging and handoff** (plus the planned later turbolift stop
+  additions/relocations).
+- **Earlier 2026-12-31 — M7 Home Region complete and verified.** The default `build\starblock`
   world now contains the M5 ship/apron plus the **5,000 × 5,000** M7 Home Region
   (`X/Z -2500..2499`; 314 × 314 = 98,596 full chunks, 100 region files; 12-block flat rim;
   prebuilt bbox `x/z[-2512..2511], y[-24..70]`; ship envelope 305 × 71 × 141 unchanged;

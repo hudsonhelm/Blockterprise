@@ -1,4 +1,4 @@
-"""Generate the Starblock world (M5 Enterprise-A + M7 Home Region).
+"""Generate the Starblock world (M5 Enterprise-A + M7 Home Region + visitor center).
 
 Run:  python -m enterprise_a.starblock [--out PATH] [--no-m7] [--m4] [--m3] [--m2] [--m1]
 
@@ -6,15 +6,20 @@ Writes the default M7 world into ``build/starblock``: the M5 ship world (M4.1
 rooms + static turbolift cars + packaged ``turbolift`` datapack) surrounded by
 the M7 Home Region - a 5,000 x 5,000 landscape of forests, a river/lakes, the
 riverside village, two outlying farmsteads, trails and a bridge, fenced pens
-and persistent passive entities (cats, chickens, villagers, livestock).
+and persistent passive entities (cats, chickens, villagers, livestock) - plus
+the visitor center complex under the saucer (informational rooms, paths from
+all three settlements and a button-driven transporter room) and its
+``visitor_center`` datapack.
 
-Pass ``--no-m7`` to write the M5 world only (no landscape overlay), ``--m4``
-for the M4.1 world without M5 cars/datapack, ``--m3`` for the M3 interior
-world, ``--m2`` for the M2 exterior-only world, or ``--m1`` for the plain M1
-silhouette.  Shaft/stop geometry lives in :mod:`enterprise_a.interior`; M5
-additions live in :mod:`enterprise_a.turbolift` and
-:mod:`enterprise_a.datapack`; M7 lives in :mod:`enterprise_a.landscape`,
-:mod:`enterprise_a.settlements` and :mod:`enterprise_a.m7_layout`.
+Pass ``--no-m7`` to write the M5 world only (no landscape overlay, visitor
+center or visitor datapack), ``--m4`` for the M4.1 world without M5
+cars/datapack, ``--m3`` for the M3 interior world, ``--m2`` for the M2
+exterior-only world, or ``--m1`` for the plain M1 silhouette.  Shaft/stop
+geometry lives in :mod:`enterprise_a.interior`; M5 additions live in
+:mod:`enterprise_a.turbolift` and :mod:`enterprise_a.datapack`; M7 lives in
+:mod:`enterprise_a.landscape`, :mod:`enterprise_a.settlements` and
+:mod:`enterprise_a.m7_layout`; the visitor center lives in
+:mod:`enterprise_a.visitor_center` and :mod:`enterprise_a.visitor_datapack`.
 """
 
 from __future__ import annotations
@@ -30,6 +35,8 @@ from .landscape import apply_landscape
 from .rooms import build_rooms
 from .ship import block_stats, build_silhouette
 from .turbolift import build_m5_context
+from .visitor_center import apply_visitor_center
+from .visitor_datapack import write_visitor_datapack
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -84,6 +91,10 @@ def main(argv: list[str] | None = None) -> int:
     if layout is not None and not args.no_m7:
         m7_summary = apply_landscape(args.out)
         summary.update(m7_summary)
+        visitor_summary = apply_visitor_center(args.out)
+        summary.update(visitor_summary)
+        visitor_pack_dir = Path(args.out) / "datapacks" / "visitor_center"
+        summary["visitor_datapack_files"] = write_visitor_datapack(visitor_pack_dir)
     print(f"wrote {args.out}: {summary}")
     print("stats:", json.dumps(stats, sort_keys=True))
     return 0
