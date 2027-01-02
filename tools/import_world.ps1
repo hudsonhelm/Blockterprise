@@ -3,13 +3,16 @@
 # Usage (from the repository root):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\import_world.ps1
 #
-# Defaults: source build\starblock -> %APPDATA%\.minecraft\saves\Starblock 12-31.1
+# Defaults: source build\starblock -> %APPDATA%\.minecraft\saves\Starblock 01-01
 # An existing target is backed up into backups\ as a .zip before replacement,
 # and only when -Force is supplied.
+#
+# Import under a different name (recommended for a new build):
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\import_world.ps1 -Name "Starblock 01-01.2"
 
 param(
     [string]$Source = (Join-Path $PSScriptRoot "..\build\starblock"),
-    [string]$Name = "Starblock 12-31.1",
+    [string]$Name = "Starblock 01-01",
     [string]$SavesDir = (Join-Path $env:APPDATA ".minecraft\saves"),
     [switch]$Force
 )
